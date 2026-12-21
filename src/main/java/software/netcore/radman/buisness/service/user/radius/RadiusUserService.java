@@ -82,7 +82,7 @@ public class RadiusUserService {
         LoadingResult result = new LoadingResult();
         usernames.forEach(username -> {
             try {
-                if (!radiusUserRepo.exists(QRadiusUser.radiusUser.username.like(username))) {
+                if (!radiusUserRepo.exists(QRadiusUser.radiusUser.username.eq(username))) {
                     RadiusUser radiusUser = new RadiusUser();
                     radiusUser.setUsername(username);
                     radiusUserRepo.save(radiusUser);
@@ -146,7 +146,7 @@ public class RadiusUserService {
         LoadingResult result = new LoadingResult();
         groupNames.forEach(name -> {
             try {
-                if (!radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.like(name))) {
+                if (!radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.eq(name))) {
                     RadiusGroup radiusGroup = new RadiusGroup();
                     radiusGroup.setName(name);
                     radiusGroupRepo.save(radiusGroup);
@@ -177,8 +177,8 @@ public class RadiusUserService {
     public RadiusUserToGroupDto addRadiusUserToGroup(@NonNull RadiusUserToGroupDto radiusUserToGroupDto)
             throws DuplicityException {
         RadUserGroup radUserGroup = conversionService.convert(radiusUserToGroupDto, RadUserGroup.class);
-        if (radUserGroupRepo.exists(QRadUserGroup.radUserGroup.groupName.like(radiusUserToGroupDto.getGroupName())
-                .and(QRadUserGroup.radUserGroup.username.like(radiusUserToGroupDto.getUsername())))) {
+        if (radUserGroupRepo.exists(QRadUserGroup.radUserGroup.groupName.eq(radiusUserToGroupDto.getGroupName())
+                .and(QRadUserGroup.radUserGroup.username.eq(radiusUserToGroupDto.getUsername())))) {
             throw new DuplicityException("User already in the group");
         }
         radUserGroup = radUserGroupRepo.save(radUserGroup);
@@ -199,8 +199,8 @@ public class RadiusUserService {
         List<RadiusUserToGroupDto> userToGroupDtos = page.stream()
                 .map(dtos -> {
                     RadiusUserToGroupDto dto = conversionService.convert(dtos, RadiusUserToGroupDto.class);
-                    dto.setUserInRadman(radiusUserRepo.exists(QRadiusUser.radiusUser.username.like(dto.getUsername())));
-                    dto.setGroupInRadman(radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.like(dto.getGroupName())));
+                    dto.setUserInRadman(radiusUserRepo.exists(QRadiusUser.radiusUser.username.eq(dto.getUsername())));
+                    dto.setGroupInRadman(radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.eq(dto.getGroupName())));
                     return dto;
                 })
                 .collect(Collectors.toList());

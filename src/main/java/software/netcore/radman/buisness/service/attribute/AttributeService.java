@@ -147,7 +147,7 @@ public class AttributeService {
         LoadingResult result = new LoadingResult();
         attributes.forEach(attribute -> {
             try {
-                if (!replyAttributeRepo.exists(QRadReplyAttribute.radReplyAttribute.name.like(attribute))) {
+                if (!replyAttributeRepo.exists(QRadReplyAttribute.radReplyAttribute.name.eq(attribute))) {
                     RadReplyAttribute radReplyAttribute = new RadReplyAttribute();
                     radReplyAttribute.setSensitiveData(false);
                     radReplyAttribute.setName(attribute);
@@ -174,7 +174,7 @@ public class AttributeService {
         LoadingResult result = new LoadingResult();
         attributes.forEach(attribute -> {
             try {
-                if (!checkAttributeRepo.exists(QRadCheckAttribute.radCheckAttribute.name.like(attribute))) {
+                if (!checkAttributeRepo.exists(QRadCheckAttribute.radCheckAttribute.name.eq(attribute))) {
                     RadCheckAttribute radCheckAttribute = new RadCheckAttribute();
                     radCheckAttribute.setSensitiveData(false);
                     radCheckAttribute.setName(attribute);

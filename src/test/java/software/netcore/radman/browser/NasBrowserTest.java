@@ -194,6 +194,32 @@ class NasBrowserTest extends BrowserTest {
         dialog("Confirm NAS change").finish("Cancel");
 
         assertThat(query(radius, "SELECT nasname FROM nas")).containsExactly("10.0.0.1");
+        section().click("Edit");
+        assertThat(dialog("Edit NAS").value("Name")).isEqualTo("10.0.0.1");
+        dialog("Edit NAS").type("Name", "10.0.0.8");
+        dialog("Edit NAS").finish("Save");
+        assertThat(dialog("Confirm NAS change").text()).contains("NAS '10.0.0.1' found in a NAS group");
+    }
+
+    @Test
+    void cancelledEditChangesNothing() {
+        insertNas("10.0.0.1", "core", "s3cret");
+        openAsAdmin(Screen.NAS);
+        section().select("Nas Name", "10.0.0.1");
+        section().click("Edit");
+        Dialog edit = dialog("Edit NAS");
+        edit.type("Name", "10.0.0.9");
+        edit.type("Secret", "changed");
+
+        edit.finish("Cancel");
+
+        section().click("Edit");
+        assertThat(dialog("Edit NAS").value("Name")).isEqualTo("10.0.0.1");
+        assertThat(dialog("Edit NAS").value("Secret")).isEqualTo("s3cret");
+        edit.finish("Cancel");
+        section().click("Delete");
+        assertThat(dialog("Delete NAS").text()).contains("'10.0.0.1'");
+        assertThat(query(radius, "SELECT nasname, secret FROM nas")).containsExactly("10.0.0.1 | s3cret");
     }
 
     @Test

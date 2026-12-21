@@ -36,6 +36,7 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -231,6 +232,7 @@ public class UsersView extends VerticalLayout {
     private class UserEditDialog extends UserFormDialog {
 
         private final UpdateListener<RadiusUserDto> updateListener;
+        private RadiusUserDto original;
 
         UserEditDialog(UpdateListener<RadiusUserDto> updateListener) {
             this.updateListener = updateListener;
@@ -249,7 +251,8 @@ public class UsersView extends VerticalLayout {
                     try {
                         RadiusUserDto dto = binder.getBean();
                         dto = userService.updateRadiusUser(dto);
-                        updateListener.onUpdated(this, dto);
+                        BeanCopy.copy(dto, original);
+                        updateListener.onUpdated(this, original);
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update Radius user. Reason = '{}'", e.getMessage());
@@ -262,7 +265,8 @@ public class UsersView extends VerticalLayout {
 
         void edit(RadiusUserDto dto) {
             setOpened(true);
-            binder.setBean(dto);
+            original = dto;
+            binder.setBean(BeanCopy.of(dto));
         }
 
     }

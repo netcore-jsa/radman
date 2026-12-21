@@ -35,6 +35,7 @@ import software.netcore.radman.ui.UpdateListener;
 import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.support.Filter;
 
 import java.time.LocalDateTime;
@@ -236,6 +237,7 @@ public class SystemUsersView extends VerticalLayout {
     private class SystemUserEditDialog extends Dialog {
 
         private final Binder<SystemUserDto> binder;
+        private SystemUserDto original;
 
         SystemUserEditDialog(UpdateListener<SystemUserDto> updateListener) {
             FormLayout formLayout = new FormLayout();
@@ -261,7 +263,8 @@ public class SystemUsersView extends VerticalLayout {
                     try {
                         SystemUserDto userDto = binder.getBean();
                         userDto = service.updateSystemUser(userDto);
-                        updateListener.onUpdated(this, userDto);
+                        BeanCopy.copy(userDto, original);
+                        updateListener.onUpdated(this, original);
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update system user. Reason = '{}'", e.getMessage());
@@ -286,7 +289,8 @@ public class SystemUsersView extends VerticalLayout {
 
         void edit(SystemUserDto systemUserDto) {
             setOpened(true);
-            binder.setBean(systemUserDto);
+            original = systemUserDto;
+            binder.setBean(BeanCopy.of(systemUserDto));
         }
 
     }

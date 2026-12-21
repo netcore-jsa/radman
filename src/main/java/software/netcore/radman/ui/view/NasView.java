@@ -36,6 +36,7 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.converter.DoubleToIntegerConverter;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.support.Filter;
 
 import java.util.Objects;
@@ -192,6 +193,7 @@ public class NasView extends VerticalLayout {
         private final UpdateListener<NasDto> updateListener;
         private ConfirmationDialog confirmationDialog;
         private String originNasName;
+        private NasDto original;
 
         NasEditDialog(NasService nasService,
                       UpdateListener<NasDto> updateListener) {
@@ -240,12 +242,14 @@ public class NasView extends VerticalLayout {
         void editNas(NasDto dto) {
             setOpened(true);
             originNasName = dto.getNasName();
-            binder.setBean(dto);
+            original = dto;
+            binder.setBean(BeanCopy.of(dto));
         }
 
         private void saveNas(NasDto dto) {
             dto = nasService.updateNas(dto);
-            updateListener.onUpdated(this, dto);
+            BeanCopy.copy(dto, original);
+            updateListener.onUpdated(this, original);
         }
 
     }

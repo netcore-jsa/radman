@@ -156,6 +156,23 @@ class AttributesBrowserTest extends BrowserTest {
 
     @ParameterizedTest
     @EnumSource(Kind.class)
+    void cancelledEditChangesNothing(Kind kind) {
+        insertAttribute(kind, "Class", "some class", true);
+        Section section = openBlock(kind);
+        section.select("Name", "Class");
+        section.click("Edit");
+        Dialog edit = dialog("Edit " + kind.name + " attribute");
+        edit.type("Description", "changed");
+
+        edit.finish("Cancel");
+
+        section.click("Edit");
+        assertThat(edit.value("Description")).isEqualTo("some class");
+        assertThat(attributes(kind)).containsExactly("Class | some class | true");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
     void deleteLeavesTheRadiusRecordsByDefault(Kind kind) {
         insertAttribute(kind, "Class", "some class", false);
         insertAttribute(kind, "Port-Limit", "ports", false);

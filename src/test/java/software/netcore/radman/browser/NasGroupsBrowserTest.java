@@ -139,6 +139,32 @@ class NasGroupsBrowserTest extends BrowserTest {
         dialog("Confirm NAS group change").finish("Cancel");
 
         assertThat(nasGroups()).containsExactly("routers | 10.0.0.1 | 1");
+        section().click("Edit");
+        assertThat(dialog("Edit NAS group").value("IP address")).isEqualTo("10.0.0.1");
+        dialog("Edit NAS group").type("IP address", "10.0.0.8");
+        dialog("Edit NAS group").finish("Save");
+        assertThat(dialog("Confirm NAS group change").isOpen()).isTrue();
+    }
+
+    @Test
+    void cancelledEditChangesNothing() {
+        insertNasGroup("routers", "10.0.0.1", "1");
+        openAsAdmin(Screen.NAS_GROUPS);
+        section().select("Group Name", "routers");
+        section().click("Edit");
+        Dialog edit = dialog("Edit NAS group");
+        edit.type("Group name", "switches");
+        edit.type("IP address", "10.0.0.9");
+
+        edit.finish("Cancel");
+
+        section().click("Edit");
+        assertThat(dialog("Edit NAS group").value("Group name")).isEqualTo("routers");
+        assertThat(dialog("Edit NAS group").value("IP address")).isEqualTo("10.0.0.1");
+        edit.finish("Cancel");
+        section().click("Delete");
+        assertThat(dialog("Delete NAS group").text()).contains("'routers'");
+        assertThat(nasGroups()).containsExactly("routers | 10.0.0.1 | 1");
     }
 
     @Test

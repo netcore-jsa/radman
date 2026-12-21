@@ -47,7 +47,7 @@ public class SystemUserDto {
 
     public void setPassword(String password) {
         this.password = password;
-        passwordLength = password.length();
+        passwordLength = password == null ? 0 : password.length();
     }
 
     @Override

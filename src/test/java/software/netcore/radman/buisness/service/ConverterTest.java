@@ -59,12 +59,10 @@ class ConverterTest extends IntegrationTest {
     }
 
     @Test
-    void accountingRecordKeepsItsFields() {
+    void accountingRecordKeepsAllItsFields() {
         RadAcct entity = Beans.filled(RadAcct.class);
 
-        // "realm" is left out: known issue B6
-        assertThat(conversionService.convert(entity, AccountingDto.class))
-                .isEqualToIgnoringGivenFields(entity, "realm");
+        assertThat(conversionService.convert(entity, AccountingDto.class)).isEqualToComparingFieldByField(entity);
     }
 
     @Test

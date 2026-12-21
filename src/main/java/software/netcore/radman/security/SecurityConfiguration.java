@@ -127,7 +127,7 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 
     @Bean
     AuthenticationProvider fallbackAuthenticationProvider() {
-        return new FallbackAuthenticationProvider(fallbackUserDetailsManager());
+        return new FallbackAuthenticationProvider(fallbackUserDetailsManager(), systemUserRepo);
     }
 
     @Bean

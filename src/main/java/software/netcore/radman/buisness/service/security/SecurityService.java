@@ -45,6 +45,8 @@ public class SecurityService {
                     RoleAuthority.asCollection(new RoleAuthority(Role.ADMIN))));
             log.warn("No system user present. Please use this credentials to login - username = '{}'," +
                     " password = '{}'", username, password);
+        } else {
+            userDetailsManager.deleteUser();
         }
     }
 

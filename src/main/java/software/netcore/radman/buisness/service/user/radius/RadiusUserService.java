@@ -60,13 +60,14 @@ public class RadiusUserService {
         return conversionService.convert(radiusUser, RadiusUserDto.class);
     }
 
-    @Transactional
+    @Transactional("transactionManager")
     public void deleteRadiusUser(@NonNull RadiusUserDto radiusUserDto, boolean removeFromRadius) {
         radiusUserRepo.deleteById(radiusUserDto.getId());
         if (removeFromRadius) {
             radCheckRepo.deleteAllByUsername(radiusUserDto.getUsername());
             radReplyRepo.deleteAllByUsername(radiusUserDto.getUsername());
             radUserGroupRepo.deleteAllByUsername(radiusUserDto.getUsername());
+            radUserGroupRepo.flush();
         }
     }
 
@@ -123,12 +124,14 @@ public class RadiusUserService {
         return conversionService.convert(radiusGroup, RadiusGroupDto.class);
     }
 
+    @Transactional("transactionManager")
     public void deleteRadiusUsersGroup(@NonNull RadiusGroupDto radiusGroupDto, boolean removeFromRadius) {
         radiusGroupRepo.deleteById(radiusGroupDto.getId());
         if (removeFromRadius) {
             radGroupCheckRepo.deleteAllByGroupName(radiusGroupDto.getName());
             radGroupReplyRepo.deleteAllByGroupName(radiusGroupDto.getName());
             radUserGroupRepo.deleteAllByGroupName(radiusGroupDto.getName());
+            radUserGroupRepo.flush();
         }
     }
 

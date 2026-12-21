@@ -7,6 +7,7 @@ import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
 import software.netcore.radman.buisness.service.attribute.dto.AuthenticationAttributeDto;
@@ -84,21 +85,25 @@ public class AttributeService {
         return conversionService.convert(attribute, AuthorizationAttributeDto.class);
     }
 
+    @Transactional("transactionManager")
     public void deleteAuthenticationAttribute(@NonNull AuthenticationAttributeDto attributeDto,
                                               boolean removeFromRadius) {
         checkAttributeRepo.deleteById(attributeDto.getId());
         if (removeFromRadius) {
             radCheckRepo.deleteAllByAttribute(attributeDto.getName());
             radGroupCheckRepo.deleteAllByAttribute(attributeDto.getName());
+            radGroupCheckRepo.flush();
         }
     }
 
+    @Transactional("transactionManager")
     public void deleteAuthorizationAttribute(@NonNull AuthorizationAttributeDto attributeDto,
                                              boolean removeFromRadius) {
         replyAttributeRepo.deleteById(attributeDto.getId());
         if (removeFromRadius) {
             radReplyRepo.deleteAllByAttribute(attributeDto.getName());
             radGroupReplyRepo.deleteAllByAttribute(attributeDto.getName());
+            radGroupReplyRepo.flush();
         }
     }
 

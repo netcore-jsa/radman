@@ -17,15 +17,34 @@ import com.vaadin.flow.dom.ElementFactory;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.templatemodel.TemplateModel;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.security.core.context.SecurityContextHolder;
+import software.netcore.radman.buisness.exception.DuplicityException;
+import software.netcore.radman.buisness.service.attribute.AttributeService;
+import software.netcore.radman.buisness.service.auth.AuthService;
+import software.netcore.radman.buisness.service.auth.dto.AuthenticationDto;
+import software.netcore.radman.buisness.service.auth.dto.AuthorizationDto;
+import software.netcore.radman.buisness.service.nas.NasService;
+import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
+import software.netcore.radman.buisness.service.security.SecurityService;
+import software.netcore.radman.buisness.service.user.radius.RadiusUserService;
+import software.netcore.radman.buisness.service.user.radius.dto.RadiusGroupDto;
+import software.netcore.radman.buisness.service.user.radius.dto.RadiusUserToGroupDto;
 import software.netcore.radman.ui.component.wizard.Wizard;
-import software.netcore.radman.ui.component.wizard.demo.DemoDataStorage;
 import software.netcore.radman.ui.component.wizard.demo.IntroductionStep;
-import software.netcore.radman.ui.component.wizard.demo.Step2;
-import software.netcore.radman.ui.component.wizard.demo.Step3;
-import software.netcore.radman.ui.view.*;
+import software.netcore.radman.ui.component.wizard.demo.NewEntityWizardDataStorage;
+import software.netcore.radman.ui.view.AccountingView;
+import software.netcore.radman.ui.view.NasGroupsView;
+import software.netcore.radman.ui.view.attributes.AttributesView;
+import software.netcore.radman.ui.view.auth.AuthView;
+import software.netcore.radman.ui.view.nas.NasView;
+import software.netcore.radman.ui.view.radius_users.UsersView;
+import software.netcore.radman.ui.view.system_users.SystemUsersView;
+import software.netcore.radman.ui.view.user_groups.UserGroupsView;
+import software.netcore.radman.ui.view.user_to_group.UserToGroupView;
 
+import javax.transaction.Transactional;
 import java.util.Objects;
 
 /**
@@ -42,6 +61,17 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
 
     private final static String SELECTED_CLASS_NAME = "selected";
 
+    @Autowired
+    private NasService nasService;
+    @Autowired
+    private AuthService authService;
+    @Autowired
+    private AttributeService attributeService;
+    @Autowired
+    private RadiusUserService radiusUserService;
+    @Autowired
+    private SecurityService securityService;
+
     public interface MenuTemplateModel extends TemplateModel {
 
         void setVersion(String version);
@@ -54,7 +84,7 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
     public MenuTemplate(BuildProperties buildProperties) {
         getModel().setVersion(buildProperties.getVersion());
 
-//        addSeparator();
+        addSeparator();
         addCategoryName("RadMan");
         addNavigation(UsersView.class, "Users");
         addNavigation(UserGroupsView.class, "User groups");
@@ -113,19 +143,77 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
 
     @EventHandler
     private void add() {
-        Wizard<DemoDataStorage> additionWizard = new Wizard<>(
-                Wizard.Configuration.<DemoDataStorage>builder()
-                        .title("Addition wizard")
-                        .maxWidth("500px")
-                        .step(new IntroductionStep())
-                        .step(new Step2())
-                        .step(new Step3())
+        Wizard<NewEntityWizardDataStorage> additionWizard = new Wizard<>(
+                Wizard.Configuration.<NewEntityWizardDataStorage>builder()
+                        .title("New entity wizard")
+                        .maxWidth("550px")
                         .build(),
-                dataStorage -> {
-                    //no-op for demo
-                },
-                new DemoDataStorage());
+                this::saveNewEntityWizardData,
+                new NewEntityWizardDataStorage());
+
+        additionWizard.getSteps().add(
+                new IntroductionStep(nasService,
+                        authService,
+                        attributeService,
+                        radiusUserService,
+                        securityService,
+                        additionWizard.getSteps()));
+        additionWizard.displayFirstStep();
+
         additionWizard.open();
+    }
+
+    @Transactional
+    void saveNewEntityWizardData(NewEntityWizardDataStorage dataStorage) {
+        if (Objects.nonNull(dataStorage.getNasDto())) {
+            nasService.createNas(dataStorage.getNasDto());
+        }
+
+        if (!dataStorage.getNasGroupDtos().isEmpty()) {
+            for (NasGroupDto dto : dataStorage.getNasGroupDtos()) {
+                nasService.createNasGroup(dto);
+            }
+        }
+
+        if (Objects.nonNull(dataStorage.getRadiusUserDto())) {
+            radiusUserService.createRadiusUser(dataStorage.getRadiusUserDto());
+        }
+
+        if (Objects.nonNull(dataStorage.getRadiusGroupDtos())) {
+            for (RadiusGroupDto dto : dataStorage.getRadiusGroupDtos()) {
+                radiusUserService.createRadiusUsersGroup(dto);
+            }
+        }
+
+        if (!dataStorage.getRadiusUserToGroupDtos().isEmpty()) {
+            for (RadiusUserToGroupDto dto : dataStorage.getRadiusUserToGroupDtos()) {
+                try {
+                    radiusUserService.addRadiusUserToGroup(dto);
+                } catch (DuplicityException e) {
+//                    e.printStackTrace(); //TODO wizard
+                }
+            }
+        }
+
+        if (Objects.nonNull(dataStorage.getAuthenticationAttributeDto())) {
+            attributeService.createAuthenticationAttribute(dataStorage.getAuthenticationAttributeDto());
+        }
+
+        if (Objects.nonNull(dataStorage.getAuthorizationAttributeDto())) {
+            attributeService.createAuthorizationAttribute(dataStorage.getAuthorizationAttributeDto());
+        }
+
+        if (!dataStorage.getAuthenticationDto().isEmpty()) {
+            for (AuthenticationDto dto : dataStorage.getAuthenticationDto()) {
+                authService.createAuthentication(dto);
+            }
+        }
+
+        if (!dataStorage.getAuthorizationDto().isEmpty()) {
+            for (AuthorizationDto dto : dataStorage.getAuthorizationDto()) {
+                authService.createAuthorization(dto);
+            }
+        }
     }
 
 }

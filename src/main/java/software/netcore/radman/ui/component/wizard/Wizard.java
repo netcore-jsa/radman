@@ -11,8 +11,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NonNull;
-import lombok.Singular;
 
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 
@@ -24,13 +24,11 @@ public final class Wizard<T extends DataStorage> extends Dialog {
 
     @Getter
     @Builder
-    public static class Configuration<T extends DataStorage> {
+    public static class Configuration {
 
         @NonNull
         private final String title;
         private final String maxWidth;
-        @Singular
-        private final List<WizardStep<T>> steps;
 
     }
 
@@ -38,21 +36,22 @@ public final class Wizard<T extends DataStorage> extends Dialog {
     private final Button next = new Button();
     private final Button previous = new Button("Previous");
 
-    private final Configuration<T> configuration;
+    @Getter
+    private final List<WizardStep<T>> steps = new LinkedList<>(); //TODO change to map
+
+    @Getter
+    private final Configuration configuration;
     private final WizardFinalizer<T> wizardFinalizer;
     private final T dataStorage;
     private int position = 0;
 
-    public Wizard(@NonNull Configuration<T> configuration,
+    public Wizard(@NonNull Configuration configuration,
                   @NonNull WizardFinalizer<T> wizardFinalizer,
                   @NonNull T dataStorage) {
         this.configuration = configuration;
         this.wizardFinalizer = wizardFinalizer;
         this.dataStorage = dataStorage;
 
-        if (!configuration.getSteps().isEmpty()) {
-            contentHolder.add(configuration.getSteps().get(0).getContent()); // displays first step
-        }
         add(contentHolder);
 
         Button cancel = new Button("Cancel");
@@ -72,16 +71,21 @@ public final class Wizard<T extends DataStorage> extends Dialog {
         layout.add(new Hr());
         layout.add(controls);
         add(layout);
+    }
 
+    public void displayFirstStep() {
+        position = 0;
+        contentHolder.add(getSteps().get(position).getContent());
         updateNextButton();
         updatePreviousButton();
     }
 
     private void handleTransitionToNext() {
-        if (position + 1 < configuration.getSteps().size()) {
-            WizardStep<T> nextStepCandidate = configuration.getSteps().get(position + 1);
-            if (Objects.nonNull(nextStepCandidate)) {
-                if (nextStepCandidate.isValid()) {
+        if (getStep().hasNextStep()) {
+            if (getStep().isValid()) {
+                getStep().onTransition();
+                WizardStep<? extends DataStorage> nextStepCandidate = getSteps().get(position + 1);
+                if (Objects.nonNull(nextStepCandidate)) {
 
                     contentHolder.removeAll();
                     contentHolder.add(nextStepCandidate.getContent());
@@ -92,26 +96,34 @@ public final class Wizard<T extends DataStorage> extends Dialog {
                 }
             }
         } else {
-            try {
-                wizardFinalizer.finalizeWizard(dataStorage);
-                setOpened(false);
-            } catch (WizardFinalizeException e) {
-                contentHolder.removeAll();
-                contentHolder.add(new Label(e.getMessage()));
+            getSteps().forEach(step -> {
+                if (step.isValid()) {
+                    step.writeDataToStorage(dataStorage);
+                }
+                if (!step.hasNextStep() && step.isValid()) {
+                    try {
+                        wizardFinalizer.finalizeWizard(dataStorage);
+                        setOpened(false);
+                    } catch (WizardFinalizeException e) {
+                        contentHolder.removeAll();
+                        contentHolder.add(new Label(e.getMessage()));
 
-                Button backToWizard = new Button("Back to wizard");
-                backToWizard.addClickListener(buttonClickEvent -> {
-                    contentHolder.removeAll();
-                    contentHolder.add(configuration.getSteps().get(position).getContent());
-                });
-                contentHolder.add(backToWizard);
-            }
+                        Button backToWizard = new Button("Back to wizard");
+                        backToWizard.addClickListener(buttonClickEvent -> {
+                            contentHolder.removeAll();
+                            contentHolder.add(getSteps().get(position).getContent());
+                        });
+                        contentHolder.add(backToWizard);
+                    }
+                }
+            });
         }
     }
 
     private void handleTransitionToPrevious() {
         if (position > 0) {
-            WizardStep<T> nextStepCandidate = configuration.getSteps().get(position - 1);
+            WizardStep<? extends DataStorage> nextStepCandidate = getSteps().get(position - 1);
+            getSteps().remove(position);
             if (Objects.nonNull(nextStepCandidate)) {
                 contentHolder.removeAll();
                 contentHolder.add(nextStepCandidate.getContent());
@@ -124,15 +136,15 @@ public final class Wizard<T extends DataStorage> extends Dialog {
     }
 
     private void updateNextButton() {
-        next.setText(isLastStep() ? "Finish" : "Next");
+        next.setText(getStep().hasNextStep() ? "Next" : "Finish");
     }
 
     private void updatePreviousButton() {
-        previous.setEnabled(position != 0);
+        previous.setEnabled(getStep().hasPreviousStep());
     }
 
-    private boolean isLastStep() {
-        return configuration.getSteps().size() == position + 1;
+    private WizardStep<T> getStep() {
+        return getSteps().get(position);
     }
 
 }

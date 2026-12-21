@@ -27,7 +27,6 @@ import com.vaadin.flow.router.Route;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import software.netcore.radman.buisness.service.attribute.AttributeService;
@@ -52,6 +51,7 @@ import software.netcore.radman.ui.converter.RadiusUserDtoToNameConverter;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.Filter;
+import software.netcore.radman.ui.support.OffsetPageRequest;
 
 import java.util.Map;
 import java.util.Objects;
@@ -258,13 +258,13 @@ public class AuthView extends VerticalLayout {
             groupName.setItemLabelGenerator(RadiusGroupDto::getName);
             username.setDataProvider(new CallbackDataProvider<>(query ->
                     userService.pageRadiusUsers(new RadiusUserFilter(query.getFilter().orElse(null),
-                            true, false), PageRequest.of(query.getOffset(),
+                            true, false), new OffsetPageRequest(query.getOffset(),
                             query.getLimit(), new Sort(Sort.Direction.ASC, "id"))).stream(),
                     query -> (int) userService.countRadiusUsers(new RadiusUserFilter(query.getFilter()
                             .orElse(null), true, false))));
             groupName.setDataProvider(new CallbackDataProvider<>(query ->
                     userService.pageRadiusUsersGroup(new RadiusGroupFilter(query.getFilter().orElse(null),
-                            true, false), PageRequest.of(query.getOffset(),
+                            true, false), new OffsetPageRequest(query.getOffset(),
                             query.getLimit(), new Sort(Sort.Direction.ASC, "id"))).stream(),
                     query -> (int) userService.countRadiusUsersGroup(new RadiusGroupFilter(query.getFilter()
                             .orElse(null), true, false))));
@@ -298,7 +298,7 @@ public class AuthView extends VerticalLayout {
             attribute.setDataProvider((ComboBox.FetchItemsCallback<U>)
                             (searchText, offset, limit) -> pageAttributes(new AttributeFilter(searchText,
                                             true, false),
-                                    PageRequest.of(offset, limit, new Sort(Sort.Direction.ASC, "id")))
+                                    new OffsetPageRequest(offset, limit, new Sort(Sort.Direction.ASC, "id")))
                                     .stream(),
                     (SerializableFunction<String, Integer>) searchText ->
                             (int) countAttributes(new AttributeFilter(searchText, true,

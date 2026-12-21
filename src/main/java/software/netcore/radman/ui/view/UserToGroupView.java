@@ -21,7 +21,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
 import software.netcore.radman.buisness.exception.DuplicityException;
@@ -36,6 +35,7 @@ import software.netcore.radman.ui.converter.RadiusUserDtoToNameConverter;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.Filter;
+import software.netcore.radman.ui.support.OffsetPageRequest;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -140,14 +140,14 @@ public class UserToGroupView extends VerticalLayout {
 
             username.setDataProvider(new CallbackDataProvider<>(query ->
                     userService.pageRadiusUsers(new RadiusUserFilter(query.getFilter().orElse(null),
-                            true, false), PageRequest.of(query.getOffset(),
+                            true, false), new OffsetPageRequest(query.getOffset(),
                             query.getLimit(), new Sort(Sort.Direction.ASC, "id")))
                             .stream(),
                     query -> (int) userService.countRadiusUsers(new RadiusUserFilter(query.getFilter()
                             .orElse(null), true, false))));
             groupName.setDataProvider(new CallbackDataProvider<>(query ->
                     userService.pageRadiusUsersGroup(new RadiusGroupFilter(query.getFilter().orElse(null),
-                            true, false), PageRequest.of(query.getOffset(),
+                            true, false), new OffsetPageRequest(query.getOffset(),
                             query.getLimit(), new Sort(Sort.Direction.ASC, "id")))
                             .stream(),
                     query -> (int) userService.countRadiusUsersGroup(new RadiusGroupFilter(query.getFilter()

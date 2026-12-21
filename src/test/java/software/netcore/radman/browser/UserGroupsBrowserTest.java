@@ -166,6 +166,24 @@ class UserGroupsBrowserTest extends BrowserTest {
     }
 
     @Test
+    void searchFindsNameAndDescription() {
+        insertGroup("staff", "everybody");
+        insertGroup("guests", "visitors");
+        insertGroup("night shift", "part of staff");
+        openAsAdmin(Screen.USER_GROUPS);
+        section().expectColumn("Name", "staff", "guests", "night shift");
+
+        section().search("staff");
+        section().expectColumn("Name", "staff", "night shift");
+        section().search("visit");
+        section().expectColumn("Name", "guests");
+        section().search("nothing like this");
+        section().expectColumn("Name");
+        section().search("");
+        section().expectColumn("Name", "staff", "guests", "night shift");
+    }
+
+    @Test
     void loadsUnknownGroupsFromRadius() {
         insertGroup("staff", "everybody");
         insertRadiusRecords();

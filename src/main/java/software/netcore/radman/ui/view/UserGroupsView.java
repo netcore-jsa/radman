@@ -49,7 +49,7 @@ public class UserGroupsView extends VerticalLayout {
 
     private static final long serialVersionUID = 3021806251927346711L;
 
-    private final RadiusGroupFilter filter = new RadiusGroupFilter();
+    private final RadiusGroupFilter filter = new RadiusGroupFilter(null, true, true);
     private final RadiusUserService service;
     private final SecurityService securityService;
 

@@ -31,7 +31,7 @@
         <iron-form.version>2.4.0</iron-form.version>
 
         <!--spring dependencies-->
-        <vaadin-spring-data-provider.version>2.0.1</vaadin-spring-data-provider.version>
+        <vaadin-spring-data-provider.version>2.0.2</vaadin-spring-data-provider.version>
         <hibernate-validator.version>6.0.16.Final</hibernate-validator.version>
 
         <!--maven plugins-->
@@ -151,7 +151,7 @@
     <repositories>
         <repository>
             <id>vaadin-addons</id>
-            <url>http://maven.vaadin.com/vaadin-addons</url>
+            <url>https://maven.vaadin.com/vaadin-addons</url>
         </repository>
     </repositories>
 

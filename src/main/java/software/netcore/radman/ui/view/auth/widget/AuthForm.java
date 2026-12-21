@@ -16,6 +16,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.function.SerializableFunction;
 import lombok.Getter;
 import lombok.NonNull;
+import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.vaadin.firitin.components.orderedlayout.VHorizontalLayout;
@@ -38,6 +39,11 @@ import software.netcore.radman.ui.support.OffsetPageRequest;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Fields for one assigned attribute. The binder must not have a bean of its own, which it would write to on each input:
+ * the fields for name and value are replaced while the form is open, and such a binder writes the old value into the new
+ * field, and fails after a field with an invalid value was removed.
+ */
 public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLayout {
 
     @FunctionalInterface
@@ -54,6 +60,7 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
 
     }
 
+    private final Class<T> clazz;
     private final Binder<T> binder;
     private final AuthFormConfiguration formConfig;
     @Getter
@@ -72,15 +79,9 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
                     AttributePager<U> attributePager,
                     AttributeCounter attributeCounter) {
 
+        this.clazz = clazz;
         this.formConfig = formConfig;
         binder = new BeanValidationBinder<>(clazz);
-        try {
-            binder.setBean(clazz.newInstance());
-        } catch (InstantiationException e) {
-            e.printStackTrace();
-        } catch (IllegalAccessException e) {
-            e.printStackTrace();
-        }
 
         HorizontalLayout authTargetConfigLayout = new HorizontalLayout();
         username = new ComboBox<>("Username");
@@ -223,12 +224,20 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
         return binder.validate().isOk();
     }
 
+    /**
+     * New bean with the input. Complete only if the form is valid.
+     */
     public T getBean() {
-        return binder.getBean();
+        T authDto = BeanUtils.instantiateClass(clazz);
+        binder.writeBeanIfValid(authDto);
+        return authDto;
     }
 
-    public void setBean(T attributeDto) {
-        binder.setBean(attributeDto);
+    /**
+     * Fills the fields. The given bean stays as it is.
+     */
+    public void setBean(T authDto) {
+        binder.readBean(authDto);
     }
 
 }

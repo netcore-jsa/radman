@@ -89,6 +89,15 @@ class NavigationBrowserTest extends BrowserTest {
                         .collect(Collectors.toList()));
     }
 
+    @Test
+    void menuDoesNotOfferTheUnfinishedWizard() {
+        openAsAdmin(Screen.NAS);
+
+        assertThat(browser.<List<String>>js("return deepAll(document, '#page-nav-links vaadin-button').map(text)"))
+                .isEmpty();
+        assertThat(browser.<Long>js("return deepAll(document, '#page-nav-links .separator').length")).isEqualTo(2);
+    }
+
     private void openFromMenu(Screen screen) {
         browser.click("return deepAll(document, '#page-nav-links a').find(a => text(a) === arguments[0])",
                 screen.menuLabel());

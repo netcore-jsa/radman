@@ -84,7 +84,6 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
     public MenuTemplate(BuildProperties buildProperties) {
         getModel().setVersion(buildProperties.getVersion());
 
-        addSeparator();
         addCategoryName("RadMan");
         addNavigation(UsersView.class, "Users");
         addNavigation(UserGroupsView.class, "User groups");
@@ -141,7 +140,10 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
         ui.getPage().reload();
     }
 
-    @EventHandler
+    /**
+     * Opens the wizard for new entities. It is not finished, so nobody may reach it: MenuLayout.html does not show its
+     * button, and without {@link EventHandler} a client cannot call this method.
+     */
     private void add() {
         Wizard<NewEntityWizardDataStorage> additionWizard = new Wizard<>(
                 Wizard.Configuration.<NewEntityWizardDataStorage>builder()

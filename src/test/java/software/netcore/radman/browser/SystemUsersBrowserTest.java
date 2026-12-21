@@ -1,6 +1,8 @@
 package software.netcore.radman.browser;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import software.netcore.radman.browser.support.BrowserTest;
 import software.netcore.radman.browser.support.Dialog;
@@ -77,6 +79,27 @@ class SystemUsersBrowserTest extends BrowserTest {
 
         section().expectColumn("Username", ADMIN, READER, "ldap.user");
         assertThat(systemUsers()).containsExactly(ADMIN_ROW, READER_ROW, "ldap.user | ADMIN | LDAP");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Cancel", "Create"})
+    void passwordIsForgottenAfterSwitchingToLdap(String button) {
+        openAsAdmin(Screen.SYSTEM_USERS);
+        section().click("Create");
+        Dialog create = dialog("New system user");
+        create.type("Username", "ldap.user");
+        create.type("Password", "Secret123");
+        create.choose("Authentication provider", "LDAP");
+        create.finish(button);
+
+        section().click("Create");
+
+        assertThat(create.value("Authentication provider")).isEqualTo("LOCAL");
+        assertThat(create.value("Password")).isEmpty();
+        assertThat(create.errors()).isEmpty();
+        create.type("Username", "new.user");
+        create.click("Create");
+        create.expectErrors("Password: Password is required");
     }
 
     @Test

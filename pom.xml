@@ -232,10 +232,6 @@
             <properties>
                 <groups>browser</groups>
                 <excludedGroups/>
-                <!--each fork has its own application, databases and Chrome; Surefire 2.22 gives all JUnit 5 classes to
-                    the first fork-->
-                <forkCount>2</forkCount>
-                <maven-surefire-plugin.version>3.0.0-M5</maven-surefire-plugin.version>
                 <!--Tomcat finds the web resources in the Vaadin jars only if the class path is not hidden in a manifest-->
                 <surefire.useManifestOnlyJar>false</surefire.useManifestOnlyJar>
             </properties>

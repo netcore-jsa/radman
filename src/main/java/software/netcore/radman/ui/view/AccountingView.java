@@ -26,6 +26,8 @@ import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.accounting.AccountingService;
 import software.netcore.radman.buisness.service.accounting.dto.AccountingDto;
 import software.netcore.radman.buisness.service.accounting.dto.AccountingFilter;
+import software.netcore.radman.buisness.service.security.SecurityService;
+import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.ui.UpdateListener;
 import software.netcore.radman.ui.menu.MenuTemplate;
 
@@ -48,10 +50,12 @@ public class AccountingView extends VerticalLayout {
 
     private final AccountingFilter filter = new AccountingFilter();
     private final AccountingService accountingService;
+    private final SecurityService securityService;
 
     @Autowired
-    public AccountingView(AccountingService accountingService) {
+    public AccountingView(AccountingService accountingService, SecurityService securityService) {
         this.accountingService = accountingService;
+        this.securityService = securityService;
         buildView();
     }
 
@@ -59,6 +63,7 @@ public class AccountingView extends VerticalLayout {
         setHeightFull();
         setSpacing(false);
 
+        RoleDto role = securityService.getLoggedUserRole();
         Grid<AccountingDto> grid = new Grid<>(AccountingDto.class, false);
         grid.addColumns("username", "callingStationId", "nasIpAddress", "serviceType");
         grid.addColumn(new LocalDateTimeRenderer<>((ValueProvider<AccountingDto, LocalDateTime>)
@@ -116,7 +121,7 @@ public class AccountingView extends VerticalLayout {
         setAcctStopTimeButton.setEnabled(false);
 
         grid.asSingleSelect().addValueChangeListener(event
-                -> setAcctStopTimeButton.setEnabled(Objects.nonNull(event.getValue())));
+                -> setAcctStopTimeButton.setEnabled(Objects.nonNull(event.getValue()) && role == RoleDto.ADMIN));
 
         Checkbox onlyActiveSessions = new Checkbox("Filter only active sessions");
         onlyActiveSessions.setValue(filter.isSearchOnlyActiveSessions());

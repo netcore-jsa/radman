@@ -48,6 +48,7 @@ class ReadOnlyBrowserTest extends BrowserTest {
                 new Block(Screen.NAS_GROUPS, null, "Create", "Edit", "Delete"),
                 new Block(Screen.AUTH, "Authentication", "Assign attribute", "Delete"),
                 new Block(Screen.AUTH, "Authorization", "Assign attribute", "Delete"),
+                new Block(Screen.ACCOUNTING, null, "Set Acct Stop Time"),
                 new Block(Screen.USER_TO_GROUP, null, "Add user to group", "Remove user from group"));
     }
 
@@ -103,6 +104,7 @@ class ReadOnlyBrowserTest extends BrowserTest {
                 "radusergroup")) {
             rows.addAll(query(radius, "SELECT * FROM " + table + " ORDER BY id"));
         }
+        rows.addAll(query(radius, "SELECT * FROM radacct ORDER BY radacctid"));
         return rows;
     }
 

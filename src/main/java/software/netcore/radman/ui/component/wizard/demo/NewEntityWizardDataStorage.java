@@ -13,7 +13,9 @@ import software.netcore.radman.buisness.service.user.radius.dto.RadiusUserDto;
 import software.netcore.radman.buisness.service.user.radius.dto.RadiusUserToGroupDto;
 import software.netcore.radman.ui.component.wizard.DataStorage;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -26,7 +28,8 @@ public class NewEntityWizardDataStorage implements DataStorage {
 
     private NasDto nasDto;
 
-    private Set<NasGroupDto> nasGroupDtos = new HashSet<>();
+    // not a set: groups that are not saved yet have no id and would all be equal
+    private List<NasGroupDto> nasGroupDtos = new ArrayList<>();
 
     private Set<RadiusGroupDto> radiusGroupDtos = new HashSet<>();
 

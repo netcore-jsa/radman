@@ -81,6 +81,7 @@ public class UserToGroupView extends VerticalLayout {
             Optional<RadiusUserToGroupDto> optional = grid.getSelectionModel().getFirstSelectedItem();
             try {
                 optional.ifPresent(userService::removeRadiusUserFromGroup);
+                grid.deselectAll();
                 grid.getDataProvider().refreshAll();
             } catch (Exception e) {
                 log.warn("Failed to delete user to group mapping. Reason = '{}'", e.getMessage());

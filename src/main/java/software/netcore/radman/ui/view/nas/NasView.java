@@ -80,6 +80,7 @@ public class NasView extends VerticalLayout {
             if (Objects.nonNull(nasDto)) {
                 try {
                     nasService.deleteNas(nasDto);
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                 } catch (Exception e) {
                     log.warn("Failed to delete NAS. Reason = '{}'", e.getMessage());

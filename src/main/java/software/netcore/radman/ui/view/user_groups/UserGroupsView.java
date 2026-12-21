@@ -85,6 +85,7 @@ public class UserGroupsView extends VerticalLayout {
             optional.ifPresent(radiusGroupDto -> {
                 try {
                     service.deleteRadiusUsersGroup(radiusGroupDto, removeFromRadius.getValue());
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                 } catch (Exception e) {
                     log.warn("Failed to delete users group. Reason = '{}'", e.getMessage());

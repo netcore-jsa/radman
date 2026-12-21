@@ -90,6 +90,7 @@ public class UsersView extends VerticalLayout {
             optional.ifPresent(radiusUserDto -> {
                 try {
                     userService.deleteRadiusUser(radiusUserDto, removeFromRadius.getValue());
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                 } catch (Exception e) {
                     log.warn("Failed to delete user. Reason = '{}'", e.getMessage());

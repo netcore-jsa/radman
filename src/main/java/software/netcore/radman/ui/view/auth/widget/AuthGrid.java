@@ -85,8 +85,6 @@ public abstract class AuthGrid<T extends AuthsDto, U extends AuthDto> extends Di
         horizontalLayout.add(search);
         add(horizontalLayout);
         add(grid);
-
-//        refreshGrid();
     }
 
     protected void refreshGrid() {

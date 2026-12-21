@@ -18,7 +18,6 @@ import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -302,13 +301,11 @@ public class AttributesView extends VerticalLayout {
             this.attributeService = attributeService;
 
             attributeForm = new AttributeForm<>(getClazz());
-//            attributeForm.setBean(getClazz().newInstance()); //TODO wizard
 
             Button createBtn = new Button("Create", event -> {
-
                 if (attributeForm.isValid()) {
                     try {
-                        T dto = create((T) attributeForm.getBean());
+                        T dto = create(attributeForm.getBean());
                         creationListener.onCreated(this, dto);
                         setOpened(false);
                     } catch (DataIntegrityViolationException e) {

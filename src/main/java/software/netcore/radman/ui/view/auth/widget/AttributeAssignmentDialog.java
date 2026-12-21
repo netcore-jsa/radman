@@ -47,11 +47,9 @@ public abstract class AttributeAssignmentDialog<T extends AuthDto, U extends Att
                         (int) countAttributes(filter));
 
         Button assignBtn = new Button("Assign", event -> {
-            T dto = getNewBeanInstance();
             if (authForm.isValid()) {
                 try {
-                    dto = authForm.getBean();
-                    assignAuth(dto);
+                    assignAuth(authForm.getBean());
                     creationListener.onCreated(this, null);
                     setOpened(false);
                 } catch (Exception e) {

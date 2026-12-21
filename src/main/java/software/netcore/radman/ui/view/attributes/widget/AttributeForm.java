@@ -11,6 +11,7 @@ import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import lombok.Getter;
+import org.springframework.beans.BeanUtils;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 
 public class AttributeForm<T extends AttributeDto> extends FormLayout {
@@ -22,13 +23,11 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
             "If you want to see the attribute value, " +
             "you will have to delete and re-create this attribute.";
 
-    private final Class<T> clazz;
     private final Binder<T> binder;
     @Getter
     private final TextField name;
 
     public AttributeForm(Class<T> clazz) {
-        this.clazz = clazz;
         name = new TextField("Name");
         name.setValueChangeMode(ValueChangeMode.EAGER);
         name.setWidthFull();
@@ -46,13 +45,7 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
         sensitiveDataWarningContainer.add(sensitiveDataWarningMessage);
 
         binder = new BeanValidationBinder<>(clazz);
-        try {
-            binder.setBean(clazz.newInstance());
-        } catch (InstantiationException e) {
-            e.printStackTrace();
-        } catch (IllegalAccessException e) {
-            e.printStackTrace();
-        }
+        binder.setBean(BeanUtils.instantiateClass(clazz));
         binder.bind(name, "name");
         binder.bind(description, "description");
         binder.bind(sensitive, "sensitiveData");
@@ -74,7 +67,7 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
         return binder.validate().isOk();
     }
 
-    public AttributeDto getBean() {
+    public T getBean() {
         return binder.getBean();
     }
 

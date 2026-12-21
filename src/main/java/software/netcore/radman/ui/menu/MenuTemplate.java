@@ -17,6 +17,7 @@ import com.vaadin.flow.dom.ElementFactory;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.templatemodel.TemplateModel;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -51,6 +52,7 @@ import java.util.Objects;
  * @since v. 1.0.0
  */
 @Push
+@Slf4j
 @Tag("menu-layout")
 @HtmlImport("src/MenuLayout.html")
 @BodySize(height = "100vh", width = "100vw")
@@ -192,7 +194,7 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
                 try {
                     radiusUserService.addRadiusUserToGroup(dto);
                 } catch (DuplicityException e) {
-//                    e.printStackTrace(); //TODO wizard
+                    log.warn("Failed to add radius user to a group. Reason = '{}'", e.getMessage());
                 }
             }
         }

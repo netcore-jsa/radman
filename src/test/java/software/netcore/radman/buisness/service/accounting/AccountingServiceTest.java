@@ -44,6 +44,15 @@ class AccountingServiceTest extends IntegrationTest {
         assertThat(service.countAccountingRecords(filter)).isEqualTo(1);
     }
 
+    /** No condition at all remains then, which newer versions of Spring Data reject if it is passed as null. */
+    @Test
+    void everySessionIsListedAndCountedWithoutAnyFilter() {
+        for (String noText : new String[]{null, ""}) {
+            assertThat(service.pageAccountingRecords(searchAll(noText), BY_USERNAME)).hasSize(3);
+            assertThat(service.countAccountingRecords(searchAll(noText))).isEqualTo(3);
+        }
+    }
+
     @Test
     void allSessionsAreListedOnRequest() {
         AccountingFilter filter = searchAll(null);

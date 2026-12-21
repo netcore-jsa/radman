@@ -28,11 +28,11 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
         super.onAuthenticationSuccess(request, response, authentication);
 
         try {
-            SystemUser systemUser = systemUserRepo.findByUsername(String.valueOf(authentication.getPrincipal()));
+            SystemUser systemUser = systemUserRepo.findByUsername(authentication.getName());
             systemUser.setLastLoginTime(Instant.now().getEpochSecond());
             systemUserRepo.save(systemUser);
         } catch (Exception ex) {
-            log.warn("Failed to update system user '{}' last login time", authentication.getPrincipal());
+            log.warn("Failed to update system user '{}' last login time", authentication.getName());
         }
     }
 

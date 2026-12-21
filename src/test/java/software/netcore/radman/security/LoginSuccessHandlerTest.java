@@ -1,10 +1,12 @@
 package software.netcore.radman.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ldap.core.DirContextAdapter;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
 import software.netcore.radman.data.internal.entity.AuthProvider;
 import software.netcore.radman.data.internal.entity.Role;
 import software.netcore.radman.data.internal.entity.SystemUser;
@@ -34,6 +36,21 @@ class LoginSuccessHandlerTest {
 
         assertThat(redirect).isEqualTo("/");
         assertThat(user.getLastLoginTime()).isBetween(before, Instant.now().getEpochSecond());
+        verify(systemUserRepo).save(user);
+    }
+
+    /**
+     * The principal of a user authenticated by LDAP is an object, not a name, so this uses Spring's own provider.
+     */
+    @Test
+    void loginOfLdapUserIsRecorded() throws Exception {
+        SystemUser user = storedUser("jane", AuthProvider.LDAP);
+        LdapAuthenticationProvider ldap = new LdapAuthenticationProvider(
+                authentication -> new DirContextAdapter("uid=" + authentication.getName()));
+
+        logIn(ldap.authenticate(new UsernamePasswordAuthenticationToken("jane", "password")));
+
+        assertThat(user.getLastLoginTime()).isNotNull();
         verify(systemUserRepo).save(user);
     }
 

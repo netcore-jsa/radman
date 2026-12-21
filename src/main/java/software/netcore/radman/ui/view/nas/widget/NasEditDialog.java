@@ -63,7 +63,13 @@ public class NasEditDialog extends Dialog {
                                 "Are you sure you want to change this NAS?", originNasName));
                         confirmationDialog.setConfirmListener(() -> {
                             confirmationDialog.setOpened(false);
-                            saveNas(dto);
+                            try {
+                                saveNas(dto);
+                            } catch (Exception e) {
+                                log.warn("Failed to update NAS. Reason = '{}'", e.getMessage());
+                                ErrorNotification.show("Error",
+                                        "Ooops, something went wrong, try again please");
+                            }
                         });
                         confirmationDialog.setOpened(true);
                     } else {

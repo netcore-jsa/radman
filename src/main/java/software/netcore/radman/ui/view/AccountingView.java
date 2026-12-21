@@ -22,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
-import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.accounting.AccountingService;
 import software.netcore.radman.buisness.service.accounting.dto.AccountingDto;
 import software.netcore.radman.buisness.service.accounting.dto.AccountingFilter;
@@ -30,6 +29,7 @@ import software.netcore.radman.buisness.service.security.SecurityService;
 import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.ui.UpdateListener;
 import software.netcore.radman.ui.menu.MenuTemplate;
+import software.netcore.radman.ui.notification.ErrorNotification;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -180,8 +180,10 @@ public class AccountingView extends VerticalLayout {
                                 new Date(timestamp * 1000));
                         updateListener.onUpdated(this, updatedAccountingDto);
                         setOpened(false);
-                    } catch (NotFoundException e) {
-                        e.printStackTrace();
+                    } catch (Exception e) {
+                        log.warn("Failed to set acct stop time. Reason = '{}'", e.getMessage());
+                        ErrorNotification.show("Error",
+                                "Ooops, something went wrong, try again please");
                     }
                 }
             });

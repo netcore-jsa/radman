@@ -24,6 +24,7 @@ import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.buisness.service.user.system.dto.SystemUserDto;
 import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
+import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.Filter;
 import software.netcore.radman.ui.view.system_users.widget.SystemUserCreationDialog;
 import software.netcore.radman.ui.view.system_users.widget.SystemUserEditDialog;
@@ -98,9 +99,15 @@ public class SystemUsersView extends VerticalLayout {
             deleteDialog.setConfirmListener(() -> {
                 SystemUserDto user = grid.getSelectionModel().getFirstSelectedItem().orElse(null);
                 if (Objects.nonNull(user)) {
-                    service.deleteSystemUser(user);
-                    grid.deselectAll();
-                    grid.getDataProvider().refreshAll();
+                    try {
+                        service.deleteSystemUser(user);
+                        grid.deselectAll();
+                        grid.getDataProvider().refreshAll();
+                    } catch (Exception e) {
+                        log.warn("Failed to delete system user. Reason = '{}'", e.getMessage());
+                        ErrorNotification.show("Error",
+                                "Ooops, something went wrong, try again please");
+                    }
                     deleteDialog.setOpened(false);
                 }
             });

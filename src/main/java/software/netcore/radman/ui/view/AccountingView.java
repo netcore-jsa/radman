@@ -84,7 +84,7 @@ public class AccountingView extends VerticalLayout {
             if (Objects.isNull(accountingDto.getAcctSessionTime())) {
                 return null;
             }
-            return DurationFormatUtils.formatDurationHMS(accountingDto.getAcctSessionTime());
+            return DurationFormatUtils.formatDurationHMS(accountingDto.getAcctSessionTime() * 1000L);
         }).setSortProperty("acctSessionTime").setHeader("Acct Session Time");
         grid.addColumns("acctUniqueId", "acctUpdateTime", "calledStationId",
                 "connectInfoStart", "connectInfoStop", "nasPortId", "nasPortType", "radAcctId", "realm");

@@ -40,6 +40,7 @@ class HttpSecurityTest extends HttpIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "READ_ONLY"})
     void loggedInUserOpensEveryPageWhateverTheRole(String role) {
+        insertRowForEveryList();
         Browser browser = newBrowserLoggedInAs(role);
 
         for (String route : protectedRoutes()) {
@@ -133,6 +134,20 @@ class HttpSecurityTest extends HttpIntegrationTest {
         assertRedirectsToLogin(browser, "/users");
         assertThat(browser.logIn("user-ADMIN", PASSWORD).location).isEqualTo("/users");
         assertThat(browser.open("/users").body).contains("menu-layout");
+    }
+
+    /** A list that is empty never asks the service for a page of rows. */
+    private void insertRowForEveryList() {
+        radman.update("INSERT INTO radius_user (username) VALUES ('john')");
+        radman.update("INSERT INTO radius_group (name) VALUES ('staff')");
+        radman.update("INSERT INTO radcheck_attribute (name, sensitive_data) VALUES ('Password', TRUE)");
+        radman.update("INSERT INTO radreply_attribute (name, sensitive_data) VALUES ('Message', FALSE)");
+        insertRadCheck("john", "Password", ":=", "a");
+        insertRadGroupReply("staff", "Message", ":=", "a");
+        insertRadUserGroup("john", "staff");
+        radius.update("INSERT INTO nas (nasname) VALUES ('10.0.0.1')");
+        radius.update("INSERT INTO radhuntgroup (groupname, nasipaddress) VALUES ('routers', '10.0.0.1')");
+        radius.update("INSERT INTO radacct (acctuniqueid, username, acctstarttime) VALUES ('1', 'john', NOW())");
     }
 
     private static void assertRedirectsToLogin(Browser browser, String path) {

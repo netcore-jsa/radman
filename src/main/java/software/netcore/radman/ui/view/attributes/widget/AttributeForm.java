@@ -59,7 +59,7 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
 
         sensitive.addValueChangeListener(event -> {
             if (event.getValue()) {
-                addComponentAtIndex(4, sensitiveDataWarningContainer);
+                add(sensitiveDataWarningContainer);
             } else {
                 remove(sensitiveDataWarningContainer);
             }

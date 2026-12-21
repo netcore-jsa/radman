@@ -17,8 +17,9 @@ import java.util.List;
  * Base class of every test that needs the running application: the whole of RadMan on a random port with two in-memory
  * databases. All subclasses must keep the same configuration, so that they share one application context.
  * <p>
- * Both databases are emptied before each test. Tests are not transactional on purpose: transaction boundaries are part
- * of what is being tested. Arrange and verify through {@link #radman} and {@link #radius}, not through the repositories.
+ * Both databases are emptied before each test, see {@link TestDatabaseConfiguration}. Tests are not transactional on
+ * purpose: transaction boundaries are part of what is being tested. Arrange and verify through {@link #radman} and
+ * {@link #radius}, not through the repositories.
  */
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -82,15 +83,16 @@ public abstract class IntegrationTest {
      */
     protected List<String> attributeRows(String table) {
         String nameColumn = table.startsWith("radgroup") ? "groupname" : "username";
-        return radius.queryForList("SELECT " + nameColumn + " || ' ' || attribute || ' ' || op || ' ' || value FROM "
-                + table + " ORDER BY id", String.class);
+        return radius.queryForList("SELECT CONCAT(" + nameColumn
+                + ", ' ', attribute, ' ', op, ' ', value) FROM " + table + " ORDER BY id", String.class);
     }
 
     /**
      * Rows of radusergroup, as "username groupname", in the order they were inserted.
      */
     protected List<String> membershipRows() {
-        return radius.queryForList("SELECT username || ' ' || groupname FROM radusergroup ORDER BY id", String.class);
+        return radius.queryForList("SELECT CONCAT(username, ' ', groupname) FROM radusergroup ORDER BY id",
+                String.class);
     }
 
     private void insertUserAttribute(String table, String username, String attribute, String op, String value) {

@@ -63,6 +63,15 @@ class AccountingBrowserTest extends BrowserTest {
     }
 
     @Test
+    void showsTheRealm() {
+        insertSession("s1", "alice", START, null);
+        radius.update("UPDATE radacct SET realm = 'example.org'");
+        openAsAdmin(Screen.ACCOUNTING);
+
+        section().expectColumn("Realm", "example.org");
+    }
+
+    @Test
     void searchIsCombinedWithTheFilter() {
         insertSession("s1", "alice", START, null);
         insertSession("s2", "alice", START.plusSeconds(60), START.plusSeconds(120));

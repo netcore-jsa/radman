@@ -50,20 +50,20 @@ public class NewEntityWizard extends Wizard<NewEntityDto> {
     private List<WizardStep<NewEntityDto>> stepsFor(EntityType type) {
         switch (type) {
             case NAS:
-                return asList(new NasStep(creationService), new NasToGroupStep(nasService));
+                return asList(new NasStep(creationService), new NasToGroupStep(nasService, creationService));
             case NAS_GROUP:
-                return singletonList(new NasGroupStep(nasService));
+                return singletonList(new NasGroupStep(nasService, creationService));
             case USER:
                 return asList(new UserStep(creationService), new GroupsOfUserStep(userService, creationService),
-                        new AttributesOfUserStep(attributeService));
+                        new AttributesOfUserStep(attributeService, creationService));
             case USER_GROUP:
                 return asList(new UserGroupStep(creationService), new UsersOfGroupStep(userService, creationService));
             case ATTRIBUTE:
                 return asList(new AttributeStep(creationService),
                         new AttributeAssignmentStep<>("Add to user", AuthTarget.RADIUS_USER,
-                                EntityComboBoxes.users(userService)),
+                                EntityComboBoxes.users(userService), creationService),
                         new AttributeAssignmentStep<>("Add to group", AuthTarget.RADIUS_GROUP,
-                                EntityComboBoxes.groups(userService)));
+                                EntityComboBoxes.groups(userService), creationService));
             default:
                 throw new IllegalArgumentException(type.name());
         }

@@ -9,6 +9,10 @@ import software.netcore.radman.data.internal.entity.RadCheckAttribute;
 import software.netcore.radman.data.internal.entity.RadReplyAttribute;
 import software.netcore.radman.data.internal.repo.RadCheckAttributeRepo;
 import software.netcore.radman.data.internal.repo.RadReplyAttributeRepo;
+import software.netcore.radman.data.radius.entity.QRadCheck;
+import software.netcore.radman.data.radius.entity.QRadGroupCheck;
+import software.netcore.radman.data.radius.entity.QRadGroupReply;
+import software.netcore.radman.data.radius.entity.QRadReply;
 import software.netcore.radman.data.radius.entity.RadCheck;
 import software.netcore.radman.data.radius.entity.RadGroupCheck;
 import software.netcore.radman.data.radius.entity.RadGroupReply;
@@ -72,6 +76,24 @@ public class AuthService {
             radGroupReplyRepo.flush();
             radGroupReplyRepo.save(radGroupReply);
         }
+    }
+
+    public boolean existsAuthentication(AuthTarget target, String name, String attribute) {
+        if (target == AuthTarget.RADIUS_USER) {
+            return radCheckRepo.exists(QRadCheck.radCheck.username.eq(name)
+                    .and(QRadCheck.radCheck.attribute.eq(attribute)));
+        }
+        return radGroupCheckRepo.exists(QRadGroupCheck.radGroupCheck.groupName.eq(name)
+                .and(QRadGroupCheck.radGroupCheck.attribute.eq(attribute)));
+    }
+
+    public boolean existsAuthorization(AuthTarget target, String name, String attribute) {
+        if (target == AuthTarget.RADIUS_USER) {
+            return radReplyRepo.exists(QRadReply.radReply.username.eq(name)
+                    .and(QRadReply.radReply.attribute.eq(attribute)));
+        }
+        return radGroupReplyRepo.exists(QRadGroupReply.radGroupReply.groupName.eq(name)
+                .and(QRadGroupReply.radGroupReply.attribute.eq(attribute)));
     }
 
     public void deleteAuthentication(String name, String type) {

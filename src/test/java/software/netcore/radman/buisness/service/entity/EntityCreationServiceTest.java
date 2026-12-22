@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -49,6 +50,8 @@ class EntityCreationServiceTest extends IntegrationTest {
             "radius_user", "radius_group", "radcheck_attribute", "radreply_attribute");
     private static final List<String> RADIUS_TABLES = asList(
             "nas", "radhuntgroup", "radusergroup", "radcheck", "radreply", "radgroupcheck", "radgroupreply");
+
+    private static final String CHANGE_IT_ON_AUTH_PAGE = "It can be changed on the Auth (AA) page.";
 
     @Autowired
     private EntityCreationService service;
@@ -256,7 +259,20 @@ class EntityCreationServiceTest extends IntegrationTest {
                 "INSERT INTO radcheck_attribute (name, sensitive_data) VALUES ('Class', FALSE)"
                         + "->Attribute with the same name already exist.",
                 "INSERT INTO radusergroup (username, groupname) VALUES ('john', 'staff')"
-                        + "->User already in the group");
+                        + "->User already in the group",
+                "INSERT INTO radhuntgroup (groupname, nasipaddress) VALUES ('routers', '10.0.0.1')"
+                        + "->NAS 10.0.0.1 already in the group",
+                "INSERT INTO radhuntgroup (groupname, nasipaddress, nasportid) VALUES ('routers', '10.0.0.1', '')"
+                        + "->NAS 10.0.0.1 already in the group",
+                "INSERT INTO radcheck (username, attribute, op, value) VALUES ('john', 'Class', ':=', 'old')"
+                        + "->User john already has a value for Class in Radius. " + CHANGE_IT_ON_AUTH_PAGE,
+                "INSERT INTO radgroupcheck (groupname, attribute, op, value) VALUES ('staff', 'Class', ':=', 'old')"
+                        + "->Group staff already has a value for Class in Radius. " + CHANGE_IT_ON_AUTH_PAGE,
+                "INSERT INTO radreply (username, attribute, op, value) VALUES ('john', 'Reply-Message', '=', 'old')"
+                        + "->User john already has a value for Reply-Message in Radius. " + CHANGE_IT_ON_AUTH_PAGE,
+                "INSERT INTO radgroupreply (groupname, attribute, op, value) VALUES ('staff', 'Reply-Message', '=',"
+                        + " 'old')"
+                        + "->Group staff already has a value for Reply-Message in Radius. " + CHANGE_IT_ON_AUTH_PAGE);
     }
 
     @ParameterizedTest
@@ -302,6 +318,10 @@ class EntityCreationServiceTest extends IntegrationTest {
                 .add(authentication(AuthTarget.RADIUS_USER, "john", "Class", "other")));
         assertDuplicate("Attribute already assigned", entity -> entity.getAuthorizations()
                 .add(authorization(AuthTarget.RADIUS_USER, "john", "Reply-Message", "other")));
+        assertDuplicate("Attribute already assigned", entity -> entity.getAuthorizations()
+                .add(authorization(AuthTarget.RADIUS_USER, "john", "reply-message", "other")));
+        assertDuplicate("NAS 10.0.0.1 already in the group",
+                entity -> entity.getNasGroups().add(nasGroup("routers", "10.0.0.1")));
     }
 
     private void assertDuplicate(String message, Consumer<NewEntityDto> repetition) {
@@ -313,16 +333,86 @@ class EntityCreationServiceTest extends IntegrationTest {
         assertThat(rowCounts()).isEmpty();
     }
 
-    /** The table allows it, and so does the NAS groups screen. */
     @Test
-    void aNasGroupRecordMayBeRepeated() throws DuplicityException {
+    void anExistingNasGroupGetsAnotherNas() throws DuplicityException {
         radius.update("INSERT INTO radhuntgroup (groupname, nasipaddress) VALUES ('routers', '10.0.0.1')");
+        radius.update("INSERT INTO radhuntgroup (groupname, nasipaddress) VALUES ('switches', '10.0.0.2')");
+        NewEntityDto entity = new NewEntityDto();
+        entity.getNasGroups().add(nasGroup("routers", "10.0.0.2"));
+
+        service.create(entity);
+
+        assertThat(nasGroupRows()).containsExactly("routers 10.0.0.1", "switches 10.0.0.2", "routers 10.0.0.2");
+    }
+
+    @Test
+    void aRecordForOnePortOfTheNasIsNoDuplicate() throws DuplicityException {
+        radius.update("INSERT INTO radhuntgroup (groupname, nasipaddress, nasportid)"
+                + " VALUES ('routers', '10.0.0.1', '7')");
         NewEntityDto entity = new NewEntityDto();
         entity.getNasGroups().add(nasGroup("routers", "10.0.0.1"));
 
         service.create(entity);
 
         assertThat(nasGroupRows()).containsExactly("routers 10.0.0.1", "routers 10.0.0.1");
+    }
+
+    /**
+     * The same attribute in another table or of somebody else, and other attributes of the same user or group.
+     */
+    @Test
+    void otherValuesInRadiusStayAndAreNoObstacle() throws DuplicityException {
+        insertRadCheck("john", "Cleartext-Password", ":=", "old");
+        insertRadCheck("jane", "Class", ":=", "old");
+        insertRadReply("john", "Class", "=", "old");
+        insertRadGroupCheck("john", "Class", ":=", "old");
+        insertRadGroupReply("staff", "Class", "=", "old");
+
+        service.create(everything(new AuthenticationAttributeDto()));
+
+        assertThat(attributeRows("radcheck"))
+                .containsExactly("john Cleartext-Password := old", "jane Class := old", "john Class := a");
+        assertThat(attributeRows("radreply")).containsExactly("john Class = old", "john Reply-Message := c");
+        assertThat(attributeRows("radgroupcheck")).containsExactly("john Class := old", "staff Class := b");
+        assertThat(attributeRows("radgroupreply")).containsExactly("staff Class = old", "staff Reply-Message := d");
+    }
+
+    /**
+     * Whether "John" is "john" is up to the database. MySQL says yes, and the in-memory database only if it is told so.
+     */
+    @Test
+    void namesAreComparedByTheDatabase() {
+        boolean inMemory = radius.execute((ConnectionCallback<String>) connection ->
+                connection.getMetaData().getDatabaseProductName()).startsWith("HSQL");
+        if (inMemory) {
+            radius.execute("SET DATABASE COLLATION SQL_TEXT_UCC");
+        }
+        try {
+            radius.update("INSERT INTO radhuntgroup (groupname, nasipaddress) VALUES ('Routers', '10.0.0.1')");
+            assertRefused("NAS 10.0.0.1 already in the group");
+            radius.update("DELETE FROM radhuntgroup");
+            insertRadUserGroup("John", "STAFF");
+            assertRefused("User already in the group");
+            radius.update("DELETE FROM radusergroup");
+            insertRadCheck("JOHN", "class", ":=", "old");
+            assertRefused("User john already has a value for Class in Radius. " + CHANGE_IT_ON_AUTH_PAGE);
+            radius.update("DELETE FROM radcheck");
+            insertRadGroupReply("Staff", "reply-message", "=", "old");
+            assertRefused("Group staff already has a value for Reply-Message in Radius. " + CHANGE_IT_ON_AUTH_PAGE);
+        } finally {
+            if (inMemory) {
+                radius.execute("SET DATABASE COLLATION SQL_TEXT");
+            }
+        }
+    }
+
+    private void assertRefused(String message) {
+        List<String> before = rowCounts();
+
+        assertThatThrownBy(() -> service.create(everything(new AuthenticationAttributeDto())))
+                .isInstanceOf(DuplicityException.class).hasMessage(message);
+
+        assertThat(rowCounts()).isEqualTo(before);
     }
 
     // --- validation

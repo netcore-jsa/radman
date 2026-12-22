@@ -2,11 +2,13 @@ package software.netcore.radman.browser;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
 import software.netcore.radman.browser.support.BrowserTest;
 import software.netcore.radman.browser.support.Dialog;
 import software.netcore.radman.browser.support.Screen;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The "Add" wizard: what each of its five paths asks for, refuses and saves, and that the page behind shows the result.
@@ -124,6 +126,35 @@ class WizardPathsBrowserTest extends BrowserTest {
     }
 
     /**
+     * The group has a record of the name although the NAS is new, for example because a NAS of that name was deleted.
+     */
+    @Test
+    void nasIsNotAddedTwiceToAGroup() {
+        insertNasGroup("routers", "10.0.0.1", null);
+        insertNasGroup("switches", "10.0.0.1", "7");
+        openAsAdmin(Screen.NAS_GROUPS);
+        Dialog step = openNasGroupQuestion("10.0.0.1");
+
+        step.chooseRadioButton("Existing group");
+        step.choose("Group name", "routers");
+        step.click("Finish");
+        step.expectErrors("Group name: NAS 10.0.0.1 already in the group");
+        step.chooseRadioButton("New group");
+        step.type("Group name", "routers");
+        step.click("Finish");
+        step.expectErrors("Group name: NAS 10.0.0.1 already in the group");
+        assertThat(query(radius, "SELECT * FROM nas")).isEmpty();
+
+        // a record for one port does not count
+        step.type("Group name", "switches");
+        step.expectErrors();
+        step.finish("Finish");
+        section().expectColumn("Group Name", "routers", "switches", "switches");
+        assertThat(query(radius, "SELECT groupname, nasipaddress, nasportid FROM radhuntgroup ORDER BY id"))
+                .containsExactly("routers | 10.0.0.1 | null", "switches | 10.0.0.1 | 7", "switches | 10.0.0.1 | null");
+    }
+
+    /**
      * A NAS name can have 128 characters, but a record of a NAS group holds only 15 of them.
      */
     @Test
@@ -180,6 +211,35 @@ class WizardPathsBrowserTest extends BrowserTest {
         section().expectColumn("Nas Ip Address", "10.0.0.1", "10.0.0.3");
         assertThat(query(radius, "SELECT groupname, nasipaddress, nasportid FROM radhuntgroup ORDER BY id"))
                 .containsExactly("routers | 10.0.0.1 | null", "routers | 10.0.0.3 | null");
+    }
+
+    @Test
+    void existingNasGroupGetsOnlyNewNases() {
+        insertNas("10.0.0.1", "one", "x");
+        insertNas("10.0.0.2", "two", "x");
+        insertNas("10.0.0.3", "three", "x");
+        insertNasGroup("routers", "10.0.0.1", null);
+        insertNasGroup("routers", "10.0.0.2", null);
+        openAsAdmin(Screen.NAS_GROUPS);
+        Dialog step = openWizardFor("NAS group", "Create NAS group");
+        step.type("Group name", "routers");
+        section("Create NAS group").selectRow(0);
+        section("Create NAS group").selectRow(1);
+        section("Create NAS group").selectRow(2);
+
+        step.click("Finish");
+
+        browser.eventually(() -> assertThat(step.text())
+                .contains("NAS 10.0.0.1 already in the group", "NAS 10.0.0.2 already in the group")
+                .doesNotContain("NAS 10.0.0.3 already"));
+        assertThat(query(radius, "SELECT * FROM radhuntgroup")).hasSize(2);
+        step.finish("Cancel");
+        Dialog again = openWizardFor("NAS group", "Create NAS group");
+        again.type("Group name", "routers");
+        section("Create NAS group").selectRow(2);
+        again.finish("Finish");
+        section().expectColumn("Nas Ip Address", "10.0.0.1", "10.0.0.2", "10.0.0.3");
+        section().expectColumn("Group Name", "routers", "routers", "routers");
     }
 
     // --- user
@@ -349,6 +409,93 @@ class WizardPathsBrowserTest extends BrowserTest {
 
         section().expectColumn("Username", "alice", "bob", "john");
         assertThat(attributeRows("radcheck")).containsExactly("john Cleartext-Password := s3cret");
+    }
+
+    /**
+     * To Radius both names are the same attribute. MySQL does not let RadMan have both, other databases do.
+     */
+    @Test
+    void attributeIsNotAssignedAgainInAnotherCase() {
+        try {
+            insertAuthenticationAttribute("calling-station-id", "", false);
+        } catch (DuplicateKeyException e) {
+            assumeTrue(false, "this database ignores the case");
+        }
+        openAsAdmin(Screen.USERS);
+        openUserAttributes("john");
+        section("Authentication").click("Add");
+        assign("authentication", "Calling-Station-Id", "==", "aa");
+        section("Authentication").click("Add");
+        Dialog again = dialog("Assign authentication attribute");
+        again.choose("Attribute", "calling-station-id");
+        again.choose("Operation", ":=");
+        again.type("Value", "bb");
+
+        again.click("Assign");
+
+        again.expectErrors("Attribute: Attribute already assigned");
+    }
+
+    /**
+     * New groups have no id yet, so nothing but their names tells them apart.
+     */
+    @Test
+    void userGetsTwoNewGroups() {
+        openAsAdmin(Screen.USER_GROUPS);
+        Dialog step = openUserGroups("john");
+        for (String name : new String[]{"visitors", "partners"}) {
+            step.click("Create group");
+            dialog("Create Radius group").type("Name", name);
+            dialog("Create Radius group").type("Description", "all " + name);
+            dialog("Create Radius group").finish("Create");
+        }
+        section("User's groups").expectColumn("Group Name", "visitors", "partners");
+        step.click("Next");
+
+        dialog("Attributes").finish("Finish");
+
+        section().expectColumn("Name", "staff", "guests", "visitors", "partners");
+        assertThat(query(radman, "SELECT name, description FROM radius_group ORDER BY id")).containsExactly(
+                "staff | everybody", "guests | visitors", "visitors | all visitors", "partners | all partners");
+        assertThat(membershipRows()).containsExactly("john visitors", "john partners");
+    }
+
+    /**
+     * Radius may know a user who is new to RadMan.
+     */
+    @Test
+    void valueThatRadiusHasForTheNewUserIsNotReplaced() {
+        insertRadCheck("john", "Cleartext-Password", ":=", "old");
+        insertRadReply("john", "Reply-Message", "=", "hello");
+        openAsAdmin(Screen.USERS);
+        Dialog step = openUserAttributes("john");
+
+        section("Authentication").click("Add");
+        Dialog assign = dialog("Assign authentication attribute");
+        assign.choose("Attribute", "Cleartext-Password");
+        assign.choose("Operation", ":=");
+        assign.type("Value", "new");
+        assign.click("Assign");
+        assign.expectErrors("Attribute: User john already has a value for Cleartext-Password in Radius."
+                + " It can be changed on the Auth (AA) page.");
+        assign.finish("Cancel");
+        section("Authorization").click("Add");
+        assign = dialog("Assign authorization attribute");
+        assign.choose("Attribute", "Reply-Message");
+        assign.choose("Operation", "=");
+        assign.type("Value", "new");
+        assign.click("Assign");
+        assign.expectErrors("Attribute: User john already has a value for Reply-Message in Radius."
+                + " It can be changed on the Auth (AA) page.");
+        assign.finish("Cancel");
+        section("Authentication").click("Add");
+        assign("authentication", "Calling-Station-Id", "==", "aa");
+        step.finish("Finish");
+
+        section().expectColumn("Username", "alice", "bob", "john");
+        assertThat(attributeRows("radcheck"))
+                .containsExactly("john Cleartext-Password := old", "john Calling-Station-Id == aa");
+        assertThat(attributeRows("radreply")).containsExactly("john Reply-Message = hello");
     }
 
     @Test
@@ -562,6 +709,51 @@ class WizardPathsBrowserTest extends BrowserTest {
 
         section("Authorization attributes").expectColumn("Name", "Reply-Message", "Idle-Timeout");
         assertNothingAssigned();
+    }
+
+    /**
+     * Radius may know an attribute that is new to RadMan.
+     */
+    @Test
+    void valueThatRadiusHasForTheNewAttributeIsNotReplaced() {
+        insertRadCheck("bob", "NT-Password", ":=", "old");
+        insertRadGroupCheck("guests", "NT-Password", ":=", "old");
+        openAsAdmin(Screen.AUTH);
+        Dialog user = openAttributeAssignment("Authentication attribute", "NT-Password", false);
+        user.choose("Username", "bob");
+        user.choose("Operation", ":=");
+        user.type("Value", "new");
+
+        user.click("Next");
+        user.expectErrors("Username: User bob already has a value for NT-Password in Radius."
+                + " It can be changed on the Auth (AA) page.");
+
+        // the error is gone with the attribute it was about
+        user.click("Previous");
+        dialog("New attribute").type("Name", "LM-Password");
+        dialog("New attribute").click("Next");
+        dialog("Add to user").expectErrors();
+        user.click("Previous");
+        dialog("New attribute").type("Name", "NT-Password");
+        dialog("New attribute").click("Next");
+        user.choose("Username", "alice");
+        user.click("Next");
+        Dialog group = dialog("Add to group");
+        group.choose("Group name", "guests");
+        group.choose("Operation", ":=");
+        group.type("Value", "new");
+        group.click("Finish");
+        group.expectErrors("Group name: Group guests already has a value for NT-Password in Radius."
+                + " It can be changed on the Auth (AA) page.");
+        assertThat(query(radman, "SELECT name FROM radcheck_attribute")).doesNotContain("NT-Password");
+        group.choose("Group name", "staff");
+        group.expectErrors();
+        group.finish("Finish");
+
+        section("Authentication").expectCell("name", "alice", "NT-Password", ":= new");
+        assertThat(attributeRows("radcheck")).containsExactly("bob NT-Password := old", "alice NT-Password := new");
+        assertThat(attributeRows("radgroupcheck"))
+                .containsExactly("guests NT-Password := old", "staff NT-Password := new");
     }
 
     @Test

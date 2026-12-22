@@ -8,6 +8,8 @@ import com.vaadin.flow.data.provider.DataProvider;
 import com.vaadin.flow.data.provider.SortDirection;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
+import software.netcore.radman.buisness.exception.DuplicityException;
+import software.netcore.radman.buisness.service.entity.EntityCreationService;
 import software.netcore.radman.buisness.service.entity.dto.NewEntityDto;
 import software.netcore.radman.buisness.service.nas.NasService;
 import software.netcore.radman.buisness.service.nas.dto.NasDto;
@@ -15,21 +17,27 @@ import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.ui.component.ErrorMessage;
 import software.netcore.radman.ui.component.wizard.WizardStep;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * @since v. 1.0.3
  */
 class NasGroupStep extends WizardStep<NewEntityDto> {
 
+    private final EntityCreationService creationService;
     private final Binder<NasGroupDto> binder = new BeanValidationBinder<>(NasGroupDto.class);
     private final Grid<NasDto> grid = new Grid<>(NasDto.class, false);
-    private final ErrorMessage nothingSelected = new ErrorMessage();
+    private final ErrorMessage selectionError = new ErrorMessage();
 
-    NasGroupStep(NasService nasService) {
+    NasGroupStep(NasService nasService, EntityCreationService creationService) {
         super("Create NAS group");
+        this.creationService = creationService;
 
         TextField groupName = new TextField("Group name");
         groupName.setValueChangeMode(ValueChangeMode.EAGER);
         groupName.setWidthFull();
+        groupName.addValueChangeListener(event -> selectionError.clear());
         binder.bind(groupName, "groupName");
 
         grid.addColumns("nasName", "shortName", "description", "type");
@@ -41,10 +49,10 @@ class NasGroupStep extends WizardStep<NewEntityDto> {
                 .build();
         grid.setDataProvider(dataProvider);
         grid.setSelectionMode(Grid.SelectionMode.MULTI);
-        grid.addSelectionListener(event -> nothingSelected.clear());
+        grid.addSelectionListener(event -> selectionError.clear());
         grid.setHeight("300px");
 
-        add(groupName, grid, nothingSelected);
+        add(groupName, grid, selectionError);
     }
 
     @Override
@@ -52,19 +60,38 @@ class NasGroupStep extends WizardStep<NewEntityDto> {
         boolean hasName = binder.validate().isOk();
         boolean hasNas = !grid.getSelectedItems().isEmpty();
         if (!hasNas) {
-            nothingSelected.show("At least one NAS is required");
+            selectionError.show("At least one NAS is required");
         }
-        return hasName && hasNas;
+        return hasName && hasNas && hasOnlyNewNases();
     }
 
-    @Override
-    protected void writeTo(NewEntityDto data) {
+    private boolean hasOnlyNewNases() {
+        List<String> duplicates = new ArrayList<>();
+        for (NasGroupDto nasGroup : getNasGroups()) {
+            try {
+                creationService.checkNasGroup(nasGroup);
+            } catch (DuplicityException e) {
+                duplicates.add(e.getMessage());
+            }
+        }
+        selectionError.show(String.join(", ", duplicates));
+        return duplicates.isEmpty();
+    }
+
+    private List<NasGroupDto> getNasGroups() {
+        List<NasGroupDto> nasGroups = new ArrayList<>();
         for (NasDto nas : grid.getSelectedItems()) {
             NasGroupDto nasGroup = new NasGroupDto();
             binder.writeBeanIfValid(nasGroup);
             nasGroup.setNasIpAddress(nas.getNasName());
-            data.getNasGroups().add(nasGroup);
+            nasGroups.add(nasGroup);
         }
+        return nasGroups;
+    }
+
+    @Override
+    protected void writeTo(NewEntityDto data) {
+        data.getNasGroups().addAll(getNasGroups());
     }
 
 }

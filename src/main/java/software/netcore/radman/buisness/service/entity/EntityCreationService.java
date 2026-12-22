@@ -11,6 +11,7 @@ import software.netcore.radman.buisness.service.attribute.dto.AuthenticationAttr
 import software.netcore.radman.buisness.service.attribute.dto.AuthorizationAttributeDto;
 import software.netcore.radman.buisness.service.auth.AuthService;
 import software.netcore.radman.buisness.service.auth.dto.AuthDto;
+import software.netcore.radman.buisness.service.auth.dto.AuthTarget;
 import software.netcore.radman.buisness.service.auth.dto.AuthenticationDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthorizationDto;
 import software.netcore.radman.buisness.service.entity.dto.NewEntityDto;
@@ -28,6 +29,7 @@ import javax.validation.ConstraintViolationException;
 import javax.validation.Validator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static java.util.Arrays.asList;
@@ -73,6 +75,7 @@ public class EntityCreationService {
             nasService.createNas(entity.getNas());
         }
         for (NasGroupDto nasGroup : entity.getNasGroups()) {
+            checkNasGroup(nasGroup);
             nasService.createNasGroup(nasGroup);
         }
         if (entity.getUser() != null) {
@@ -91,9 +94,11 @@ public class EntityCreationService {
             createAttribute(entity.getAttribute());
         }
         for (AuthenticationDto authentication : entity.getAuthentications()) {
+            checkAssignment(authentication);
             authService.createAuthentication(authentication);
         }
         for (AuthorizationDto authorization : entity.getAuthorizations()) {
+            checkAssignment(authorization);
             authService.createAuthorization(authorization);
         }
 
@@ -112,6 +117,15 @@ public class EntityCreationService {
     public void checkNasName(String name) throws DuplicityException {
         if (nasService.existsNasWithName(name)) {
             throw new DuplicityException("NAS with the same name already exist.");
+        }
+    }
+
+    /**
+     * A group may exist already, and then gets another NAS. Only the same NAS in the same group is a duplicate.
+     */
+    public void checkNasGroup(NasGroupDto nasGroup) throws DuplicityException {
+        if (nasService.existsNasGroupWithoutPort(nasGroup.getGroupName(), nasGroup.getNasIpAddress())) {
+            throw new DuplicityException("NAS " + nasGroup.getNasIpAddress() + " already in the group");
         }
     }
 
@@ -143,12 +157,29 @@ public class EntityCreationService {
     }
 
     /**
-     * AuthService replaces the earlier value of an attribute, so the second of two would win silently.
+     * Refuses to assign an attribute that has a value in Radius already, even if the user or group is new to RadMan.
+     * AuthService would replace the value, which may be a password, without a word.
+     */
+    public void checkAssignment(AuthDto assignment) throws DuplicityException {
+        AuthTarget target = assignment.getAuthTarget();
+        boolean exists = assignment instanceof AuthenticationDto
+                ? authService.existsAuthentication(target, assignment.getName(), assignment.getAttribute())
+                : authService.existsAuthorization(target, assignment.getName(), assignment.getAttribute());
+        if (exists) {
+            throw new DuplicityException((target == AuthTarget.RADIUS_USER ? "User " : "Group ") + assignment.getName()
+                    + " already has a value for " + assignment.getAttribute()
+                    + " in Radius. It can be changed on the Auth (AA) page.");
+        }
+    }
+
+    /**
+     * Two values for one attribute in the input itself. Names of attributes are the same in any case.
      */
     private void checkAssignedOnce(List<? extends AuthDto> assignments) throws DuplicityException {
         Set<List<Object>> assigned = new HashSet<>();
         for (AuthDto assignment : assignments) {
-            if (!assigned.add(asList(assignment.getAuthTarget(), assignment.getName(), assignment.getAttribute()))) {
+            if (!assigned.add(asList(assignment.getAuthTarget(), assignment.getName(),
+                    assignment.getAttribute().toLowerCase(Locale.ROOT)))) {
                 throw new DuplicityException("Attribute already assigned");
             }
         }

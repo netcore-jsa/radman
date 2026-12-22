@@ -6,12 +6,16 @@ import com.vaadin.flow.component.html.H4;
 import software.netcore.radman.buisness.exception.DuplicityException;
 import software.netcore.radman.buisness.service.attribute.AttributeService;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
+import software.netcore.radman.buisness.service.auth.dto.AuthDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthTarget;
 import software.netcore.radman.buisness.service.auth.dto.AuthenticationDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthorizationDto;
+import software.netcore.radman.buisness.service.entity.EntityCreationService;
 import software.netcore.radman.buisness.service.entity.dto.NewEntityDto;
 import software.netcore.radman.ui.component.EntityComboBoxes;
 import software.netcore.radman.ui.component.wizard.WizardStep;
+
+import java.util.function.Supplier;
 
 /**
  * Attributes of the new user.
@@ -20,15 +24,18 @@ import software.netcore.radman.ui.component.wizard.WizardStep;
  */
 class AttributesOfUserStep extends WizardStep<NewEntityDto> {
 
+    private final EntityCreationService creationService;
     private final EntryTable<Assignment> authentications = createTable();
     private final EntryTable<Assignment> authorizations = createTable();
+    private String username;
 
-    AttributesOfUserStep(AttributeService attributeService) {
+    AttributesOfUserStep(AttributeService attributeService, EntityCreationService creationService) {
         super("Attributes");
+        this.creationService = creationService;
         authentications.addButton("Add", () -> openAssignDialog("Assign authentication attribute",
-                EntityComboBoxes.authenticationAttributes(attributeService), authentications));
+                EntityComboBoxes.authenticationAttributes(attributeService), authentications, AuthenticationDto::new));
         authorizations.addButton("Add", () -> openAssignDialog("Assign authorization attribute",
-                EntityComboBoxes.authorizationAttributes(attributeService), authorizations));
+                EntityComboBoxes.authorizationAttributes(attributeService), authorizations, AuthorizationDto::new));
         addSection("Authentication", authentications);
         addSection("Authorization", authorizations);
     }
@@ -47,24 +54,37 @@ class AttributesOfUserStep extends WizardStep<NewEntityDto> {
         return table;
     }
 
-    private static <T extends AttributeDto> void openAssignDialog(String title, ComboBox<T> attribute,
-                                                                  EntryTable<Assignment> table) {
+    @Override
+    protected void onEnter(NewEntityDto data) {
+        username = data.getUser().getUsername();
+    }
+
+    private <T extends AttributeDto> void openAssignDialog(String title, ComboBox<T> attribute,
+                                                           EntryTable<Assignment> table, Supplier<AuthDto> emptyDto) {
         AssignmentFields fields = new AssignmentFields(attribute, "Attribute is required", false);
         attribute.addValueChangeListener(event ->
                 fields.setSensitive(event.getValue() != null && event.getValue().isSensitiveData()));
         new StepDialog(title, "Assign", fields, () -> {
-            if (!fields.isComplete()
-                    || !FieldChecks.isNew(attribute, () -> checkNotAssigned(attribute.getValue(), table))) {
+            if (!fields.isComplete()) {
                 return false;
             }
-            table.addRow(fields.assign(attribute.getValue()));
+            Assignment assignment = fields.assign(attribute.getValue());
+            if (!FieldChecks.isNew(attribute, () -> {
+                checkNotInTable(assignment, table);
+                creationService.checkAssignment(
+                        assignment.writeTo(emptyDto.get(), AuthTarget.RADIUS_USER, username));
+            })) {
+                return false;
+            }
+            table.addRow(assignment);
             return true;
         }).open();
     }
 
-    private static void checkNotAssigned(AttributeDto attribute, EntryTable<Assignment> table)
+    private static void checkNotInTable(Assignment assignment, EntryTable<Assignment> table)
             throws DuplicityException {
-        if (table.getRows().stream().anyMatch(row -> row.getAttribute().equals(attribute))) {
+        String name = assignment.getAttribute().getName();
+        if (table.getRows().stream().anyMatch(row -> row.getAttribute().getName().equalsIgnoreCase(name))) {
             throw new DuplicityException("Attribute already assigned");
         }
     }
@@ -76,7 +96,6 @@ class AttributesOfUserStep extends WizardStep<NewEntityDto> {
 
     @Override
     protected void writeTo(NewEntityDto data) {
-        String username = data.getUser().getUsername();
         authentications.getRows().forEach(row -> data.getAuthentications()
                 .add(row.writeTo(new AuthenticationDto(), AuthTarget.RADIUS_USER, username)));
         authorizations.getRows().forEach(row -> data.getAuthorizations()

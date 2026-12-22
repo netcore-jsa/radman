@@ -7,6 +7,7 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import software.netcore.radman.buisness.service.entity.EntityCreationService;
 import software.netcore.radman.buisness.service.entity.dto.NewEntityDto;
 import software.netcore.radman.buisness.service.nas.NasService;
 import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
@@ -21,17 +22,20 @@ class NasToGroupStep extends WizardStep<NewEntityDto> {
     private static final String EXISTING_GROUP = "Existing group";
     private static final String NEW_GROUP = "New group";
 
+    private final EntityCreationService creationService;
     private final RadioButtonGroup<String> choice = new RadioButtonGroup<>();
+    private final ComboBox<String> existingGroup = new ComboBox<>("Group name");
+    private final TextField newGroup = new TextField("Group name");
     private final Binder<NasGroupDto> existingGroupBinder = new BeanValidationBinder<>(NasGroupDto.class);
     private final Binder<NasGroupDto> newGroupBinder = new BeanValidationBinder<>(NasGroupDto.class);
+    private String nasName;
 
-    NasToGroupStep(NasService nasService) {
+    NasToGroupStep(NasService nasService, EntityCreationService creationService) {
         super("Add NAS to group?");
+        this.creationService = creationService;
 
-        ComboBox<String> existingGroup = new ComboBox<>("Group name");
         existingGroup.setItems(nasService.getNasGroupNames());
         existingGroupBinder.bind(existingGroup, "groupName");
-        TextField newGroup = new TextField("Group name");
         newGroup.setValueChangeMode(ValueChangeMode.EAGER);
         newGroupBinder.bind(newGroup, "groupName");
 
@@ -49,22 +53,39 @@ class NasToGroupStep extends WizardStep<NewEntityDto> {
         add(choice, existingGroup, newGroup);
     }
 
-    private Binder<NasGroupDto> binder() {
-        return EXISTING_GROUP.equals(choice.getValue()) ? existingGroupBinder : newGroupBinder;
+    @Override
+    protected void onEnter(NewEntityDto data) {
+        nasName = data.getNas().getNasName();
+        // the error may be about another NAS name
+        existingGroup.setInvalid(false);
+        newGroup.setInvalid(false);
+    }
+
+    private NasGroupDto getNasGroup() {
+        NasGroupDto nasGroup = new NasGroupDto();
+        nasGroup.setGroupName(isExistingGroup() ? existingGroup.getValue() : newGroup.getValue());
+        nasGroup.setNasIpAddress(nasName);
+        return nasGroup;
+    }
+
+    private boolean isExistingGroup() {
+        return EXISTING_GROUP.equals(choice.getValue());
     }
 
     @Override
     protected boolean isValid() {
-        return NO.equals(choice.getValue()) || binder().validate().isOk();
+        if (NO.equals(choice.getValue())) {
+            return true;
+        }
+        Binder<NasGroupDto> binder = isExistingGroup() ? existingGroupBinder : newGroupBinder;
+        return binder.validate().isOk() && FieldChecks.isNew(isExistingGroup() ? existingGroup : newGroup,
+                () -> creationService.checkNasGroup(getNasGroup()));
     }
 
     @Override
     protected void writeTo(NewEntityDto data) {
         if (!NO.equals(choice.getValue())) {
-            NasGroupDto nasGroup = new NasGroupDto();
-            binder().writeBeanIfValid(nasGroup);
-            nasGroup.setNasIpAddress(data.getNas().getNasName());
-            data.getNasGroups().add(nasGroup);
+            data.getNasGroups().add(getNasGroup());
         }
     }
 

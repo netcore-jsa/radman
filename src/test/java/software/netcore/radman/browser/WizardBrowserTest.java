@@ -415,12 +415,13 @@ class WizardBrowserTest extends BrowserTest {
 
         wizard = openWizardFor("NAS group", "Create NAS group");
         Path.NAS_GROUP.steps.get(0).input.accept(wizard);
+        wizard.type("Group name", "gateways");
         wizard.clickTwiceAtOnce("Finish");
         wizard.expectClosed();
 
-        section().expectColumn("Group Name", "switches", "routers", "routers");
+        section().expectColumn("Group Name", "switches", "routers", "gateways");
         assertThat(query(radius, "SELECT groupname FROM radhuntgroup ORDER BY id"))
-                .containsExactly("switches", "routers", "routers");
+                .containsExactly("switches", "routers", "gateways");
     }
 
     /**
@@ -476,6 +477,28 @@ class WizardBrowserTest extends BrowserTest {
         dialog("User's groups").click("Next");
         dialog("Attributes").finish("Finish");
         assertThat(membershipRows()).containsExactly("jane staff", "jane visitors");
+    }
+
+    /**
+     * The step of the attributes has no field for this error, so it is above the buttons.
+     */
+    @Test
+    void valueThatAppearsInRadiusInTheMeantimeIsNotReplaced() {
+        openAsAdmin(Screen.USERS);
+        Dialog user = openWizardFor("User", "Create Radius user");
+        user.type("Username", "john");
+        user.click("Next");
+        dialog("User's groups").click("Next");
+        Dialog attributes = dialog("Attributes");
+        Path.USER.steps.get(2).input.accept(attributes);
+        insertRadCheck("john", "Cleartext-Password", ":=", "old");
+        List<String> before = everything();
+
+        attributes.click("Finish");
+
+        browser.eventually(() -> assertThat(attributes.text()).contains("User john already has a value for"
+                + " Cleartext-Password in Radius. It can be changed on the Auth (AA) page."));
+        assertThat(everything()).isEqualTo(before);
     }
 
     /**

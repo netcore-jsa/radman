@@ -90,12 +90,27 @@ class NavigationBrowserTest extends BrowserTest {
     }
 
     @Test
-    void menuDoesNotOfferTheUnfinishedWizard() {
+    void menuOfAnAdministratorStartsWithTheWizard() {
         openAsAdmin(Screen.NAS);
 
-        assertThat(browser.<List<String>>js("return deepAll(document, '#page-nav-links vaadin-button').map(text)"))
-                .isEmpty();
+        assertThat(menuEntries()).startsWith("Add", "", "RadMan", "Users");
+        assertThat(browser.<Long>js("return deepAll(document, '#page-nav-links .separator').length")).isEqualTo(3);
+    }
+
+    @Test
+    void menuOfAReadOnlyUserDoesNotOfferTheWizard() {
+        open(Screen.NAS, READER);
+
+        assertThat(menuEntries()).startsWith("RadMan", "Users").doesNotContain("Add");
+        assertThat(browser.<List<?>>js("return deepAll(document, '#page-nav-links vaadin-button')")).isEmpty();
         assertThat(browser.<Long>js("return deepAll(document, '#page-nav-links .separator').length")).isEqualTo(2);
+    }
+
+    /**
+     * Categories, links and buttons, and an empty text for each separator.
+     */
+    private List<String> menuEntries() {
+        return browser.js("return deepAll(document, '#page-nav-links > li').map(text)");
     }
 
     private void openFromMenu(Screen screen) {

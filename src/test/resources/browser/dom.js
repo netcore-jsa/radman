@@ -12,9 +12,10 @@ const deepAll = (root, selector, found = []) => {
 };
 
 // The part of the page around a heading: the closest ancestor that also holds a grid. Without a heading, the first one.
+// A dialog comes last in the document, so if it has the same heading as the page, the one in the dialog is found.
 const section = heading => {
-    const headings = [...document.querySelectorAll('h3')].filter(shown);
-    let node = headings.find(h => heading === null || text(h) === heading) || null;
+    const headings = [...document.querySelectorAll(heading === null ? 'h3' : 'h3, h4')].filter(shown);
+    let node = (heading === null ? headings[0] : headings.reverse().find(h => text(h) === heading)) || null;
     while (node && !node.querySelector('vaadin-grid')) {
         node = node.parentElement;
     }
@@ -35,6 +36,9 @@ const button = (root, caption) => [...root.querySelectorAll('vaadin-button')]
 const checkbox = (root, caption) => [...root.querySelectorAll('vaadin-checkbox')]
     .find(c => shown(c) && text(c) === caption) || null;
 
+const radioButton = (root, caption) => [...root.querySelectorAll('vaadin-radio-button')]
+    .find(r => shown(r) && text(r) === caption) || null;
+
 const fields = root => [...root.querySelectorAll('*')].filter(e => e.label && 'invalid' in e && shown(e));
 
 const field = (root, label) => {
@@ -52,11 +56,11 @@ const isSelect = f => f.localName === 'vaadin-select';
 // What the user sees in the field.
 const fieldText = f => isSelect(f) ? text(f.focusElement) : fieldInput(f).value;
 
-// The entries of the open combo box or select.
+// The entries of the open combo box or select. The empty entry of a select is called '(empty)'.
 const options = () => [
     ...deepAll(document, 'vaadin-combo-box-item').filter(shown).map(e => ({element: e, label: e.label})),
     ...[...document.querySelectorAll('vaadin-select-overlay vaadin-item')].filter(shown)
-        .map(e => ({element: e, label: text(e)}))
+        .map(e => ({element: e, label: text(e) || '(empty)'}))
 ];
 
 const gridHeaders = grid => {

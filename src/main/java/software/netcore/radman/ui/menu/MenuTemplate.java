@@ -3,6 +3,8 @@ package software.netcore.radman.ui.menu;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.HtmlImport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -17,8 +19,11 @@ import com.vaadin.flow.dom.ElementFactory;
 import com.vaadin.flow.router.RouterLayout;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.templatemodel.TemplateModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.security.core.context.SecurityContextHolder;
+import software.netcore.radman.buisness.service.security.SecurityService;
+import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.ui.view.AccountingView;
 import software.netcore.radman.ui.view.NasGroupsView;
 import software.netcore.radman.ui.view.attributes.AttributesView;
@@ -28,6 +33,7 @@ import software.netcore.radman.ui.view.radius_users.UsersView;
 import software.netcore.radman.ui.view.system_users.SystemUsersView;
 import software.netcore.radman.ui.view.user_groups.UserGroupsView;
 import software.netcore.radman.ui.view.user_to_group.UserToGroupView;
+import software.netcore.radman.ui.wizard.NewEntityWizard;
 
 import java.util.Objects;
 
@@ -54,9 +60,20 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
     @Id("page-nav-links")
     private Element linksContainer;
 
-    public MenuTemplate(BuildProperties buildProperties) {
+    private final SecurityService securityService;
+    private final ObjectProvider<NewEntityWizard> wizards;
+    private NewEntityWizard wizard;
+
+    public MenuTemplate(BuildProperties buildProperties, SecurityService securityService,
+                        ObjectProvider<NewEntityWizard> wizards) {
+        this.securityService = securityService;
+        this.wizards = wizards;
         getModel().setVersion(buildProperties.getVersion());
 
+        if (isAdministrator()) {
+            addWizardButton();
+            addSeparator();
+        }
         addCategoryName("RadMan");
         addNavigation(UsersView.class, "Users");
         addNavigation(UserGroupsView.class, "User groups");
@@ -71,6 +88,22 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
         addSeparator();
         addCategoryName("System");
         addNavigation(SystemUsersView.class, "System users");
+    }
+
+    private boolean isAdministrator() {
+        return securityService.getLoggedUserRole() == RoleDto.ADMIN;
+    }
+
+    private void addWizardButton() {
+        Button button = new Button("Add", event -> {
+            if (isAdministrator() && (wizard == null || !wizard.isOpened())) {
+                wizard = wizards.getObject();
+                wizard.open();
+            }
+        });
+        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        button.addClassName("add");
+        linksContainer.appendChild(ElementFactory.createListItem().appendChild(button.getElement()));
     }
 
     private void addNavigation(Class<? extends Component> navigationTarget, String name) {

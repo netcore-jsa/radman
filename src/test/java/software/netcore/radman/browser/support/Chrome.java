@@ -11,6 +11,7 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeDriverService;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.interactions.Actions;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.util.StreamUtils;
 
@@ -150,6 +151,18 @@ public final class Chrome {
     public void click(String script, Object... arguments) {
         retry(() -> {
             element(script, arguments).click();
+            return null;
+        });
+        settle();
+    }
+
+    /**
+     * Double-clicks the element found by the script and waits for the server. The second click comes after a moment, as
+     * from a human, so the server has often answered the first one by then.
+     */
+    void doubleClick(String script, Object... arguments) {
+        retry(() -> {
+            new Actions(driver).moveToElement(element(script, arguments)).click().pause(200).click().perform();
             return null;
         });
         settle();

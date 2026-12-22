@@ -3,7 +3,7 @@ package software.netcore.radman.ui.view.auth.widget;
 import com.vaadin.flow.component.AbstractField;
 import com.vaadin.flow.component.AbstractSinglePropertyField;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.PasswordField;
@@ -11,16 +11,12 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.provider.CallbackDataProvider;
-import com.vaadin.flow.data.provider.ListDataProvider;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.function.SerializableFunction;
-import lombok.Getter;
 import lombok.NonNull;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
-import org.vaadin.firitin.components.orderedlayout.VHorizontalLayout;
-import org.vaadin.firitin.components.orderedlayout.VVerticalLayout;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
 import software.netcore.radman.buisness.service.auth.dto.AuthDto;
@@ -36,15 +32,12 @@ import software.netcore.radman.ui.converter.RadiusGroupDtoToNameConverter;
 import software.netcore.radman.ui.converter.RadiusUserDtoToNameConverter;
 import software.netcore.radman.ui.support.OffsetPageRequest;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Fields for one assigned attribute. The binder must not have a bean of its own, which it would write to on each input:
  * the fields for name and value are replaced while the form is open, and such a binder writes the old value into the new
  * field, and fails after a field with an invalid value was removed.
  */
-public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLayout {
+public class AuthForm<T extends AuthDto, U extends AttributeDto> extends Div {
 
     @FunctionalInterface
     public interface AttributePager<U extends AttributeDto> {
@@ -62,31 +55,21 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
 
     private final Class<T> clazz;
     private final Binder<T> binder;
-    private final AuthFormConfiguration formConfig;
-    @Getter
-    private final ComboBox<RadiusUserDto> username;
-    @Getter
-    private final ComboBox<RadiusGroupDto> groupName;
-    @Getter
-    private final Select<AuthTarget> authTargetSelect;
 
     private AbstractSinglePropertyField<? extends AbstractField<?, ?>, String> value;
 
     public AuthForm(@NonNull Class<T> clazz,
                     @NonNull RadiusUserService userService,
-                    AuthFormConfiguration formConfig,
-                    U attributeItem,
                     AttributePager<U> attributePager,
                     AttributeCounter attributeCounter) {
 
         this.clazz = clazz;
-        this.formConfig = formConfig;
         binder = new BeanValidationBinder<>(clazz);
 
         HorizontalLayout authTargetConfigLayout = new HorizontalLayout();
-        username = new ComboBox<>("Username");
+        ComboBox<RadiusUserDto> username = new ComboBox<>("Username");
         username.setItemLabelGenerator(RadiusUserDto::getUsername);
-        groupName = new ComboBox<>("Group name");
+        ComboBox<RadiusGroupDto> groupName = new ComboBox<>("Group name");
         groupName.setItemLabelGenerator(RadiusGroupDto::getName);
         username.setDataProvider(new CallbackDataProvider<>(query ->
                 userService.pageRadiusUsers(new RadiusUserFilter(query.getFilter().orElse(null),
@@ -101,7 +84,7 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
                 query -> (int) userService.countRadiusUsersGroup(new RadiusGroupFilter(query.getFilter()
                         .orElse(null), true, false))));
 
-        authTargetSelect = new Select<>(AuthTarget.values());
+        Select<AuthTarget> authTargetSelect = new Select<>(AuthTarget.values());
         authTargetSelect.setLabel("Type");
         authTargetSelect.setItemLabelGenerator(AuthTarget::getValue);
         authTargetSelect.setTextRenderer(AuthTarget::getValue);
@@ -127,21 +110,11 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
         HorizontalLayout attrConfigLayout = new HorizontalLayout();
         ComboBox<U> attribute = new ComboBox<>("Attribute");
         attribute.setItemLabelGenerator(AttributeDto::getName);
-        if (formConfig.isShowFullForm() || formConfig.isPredefinedUser()) {
-            attribute.setDataProvider((ComboBox.FetchItemsCallback<U>)
-                            (searchText, offset, limit) -> attributePager.pageAttributes(searchText, offset, limit)
-                                    .stream(),
-                    (SerializableFunction<String, Integer>) searchText ->
-                            (int) attributeCounter.countAttributes(new AttributeFilter(searchText, true,
-                                    false)));
-        } else {
-            attribute.setItems(attributeItem);
-            List<AttributeDto> list = new ArrayList<>();
-            list.add(attributeItem);
-            attribute.setDataProvider((ListDataProvider<U>) new ListDataProvider<>(list));
-            attribute.setValue(attributeItem);
-        }
-
+        attribute.setDataProvider((ComboBox.FetchItemsCallback<U>)
+                        (searchText, offset, limit) -> attributePager.pageAttributes(searchText, offset, limit)
+                                .stream(),
+                (SerializableFunction<String, Integer>) searchText ->
+                        attributeCounter.countAttributes(new AttributeFilter(searchText, true, false)));
         attribute.addValueChangeListener(event -> {
             if (event.getValue() != null && event.getValue().isSensitiveData()) {
                 if (!(value instanceof PasswordField)) {
@@ -173,33 +146,9 @@ public class AuthForm<T extends AuthDto, U extends AttributeDto> extends FormLay
                 .bind("attribute");
         binder.bind(opSelect, "op");
 
-        if (formConfig.isShowFullForm()) {
-            authTargetSelect.setValue(AuthTarget.RADIUS_USER);
-            attrConfigLayout.add(attribute, opSelect, value);
-            add(new VVerticalLayout()
-                    .withComponents(authTargetConfigLayout)
-                    .withComponents(attrConfigLayout));
-        } else if (formConfig.isPredefinedUser()) {
-            authTargetSelect.setValue(AuthTarget.RADIUS_USER);
-            username.setValue(formConfig.getPredefinedUserDto());
-            attrConfigLayout.add(attribute, opSelect, value);
-            add(new VVerticalLayout()
-                    .withComponents(attrConfigLayout));
-        } else {
-            if (formConfig.isPredefinedAttrTargetAsUser()) {
-                authTargetSelect.setValue(AuthTarget.RADIUS_USER);
-                attribute.setValue(attributeItem);
-            } else if (formConfig.isPredefinedAttrTargetAsGroup()) {
-                authTargetSelect.setValue(AuthTarget.RADIUS_GROUP);
-                attribute.setValue(attributeItem);
-            }
-
-            authTargetConfigLayout.remove(authTargetSelect);
-            add(new VHorizontalLayout()
-                    .withComponents(authTargetConfigLayout)
-                    .withComponents(opSelect)
-                    .withComponents(value));
-        }
+        authTargetSelect.setValue(AuthTarget.RADIUS_USER);
+        attrConfigLayout.add(attribute, opSelect, value);
+        add(authTargetConfigLayout, attrConfigLayout);
     }
 
     private AbstractSinglePropertyField<? extends AbstractField<?, ?>, String> buildTextValueField() {

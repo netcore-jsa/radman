@@ -19,9 +19,8 @@ public class AuthorizationAttributeAssigmentDialog
     public AuthorizationAttributeAssigmentDialog(AuthService authService,
                                                  AttributeService attributeService,
                                                  RadiusUserService userService,
-                                                 AuthFormConfiguration formConfig,
                                                  CreationListener<Void> creationListener) {
-        super(userService, formConfig, creationListener);
+        super(userService, creationListener);
         this.authService = authService;
         this.attributeService = attributeService;
     }

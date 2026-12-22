@@ -18,12 +18,11 @@ public class AuthenticationGrid extends AuthGrid<AuthenticationsDto, Authenticat
     public AuthenticationGrid(@NonNull AuthService authService,
                               @NonNull AttributeService attributeService,
                               @NonNull RadiusUserService radiusUserService,
-                              @NonNull SecurityService securityService,
-                              @NonNull AuthFormConfiguration formConfig) {
+                              @NonNull SecurityService securityService) {
         super(securityService);
         this.authService = authService;
         this.assigmentDialog = new AuthenticationAttributeAssigmentDialog(authService, attributeService,
-                radiusUserService, formConfig, (source, bean) -> refreshGrid());
+                radiusUserService, (source, bean) -> refreshGrid());
         refreshGrid();
     }
 

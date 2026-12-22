@@ -23,15 +23,12 @@ import software.netcore.radman.ui.support.OffsetPageRequest;
 public abstract class AttributeAssignmentDialog<T extends AuthDto, U extends AttributeDto> extends Dialog {
 
     private final RadiusUserService userService;
-    private final AuthFormConfiguration formConfig;
     private final CreationListener<Void> creationListener;
 
     private AuthForm<T, U> authForm;
 
     public AttributeAssignmentDialog(RadiusUserService userService,
-                                     AuthFormConfiguration formConfig,
                                      CreationListener<Void> creationListener) {
-        this.formConfig = formConfig;
         this.userService = userService;
         this.creationListener = creationListener;
     }
@@ -39,7 +36,7 @@ public abstract class AttributeAssignmentDialog<T extends AuthDto, U extends Att
     private void build() {
         removeAll();
 
-        authForm = new AuthForm<>(getClazz(), userService, formConfig, null,
+        authForm = new AuthForm<>(getClazz(), userService,
                 (searchText, offset, limit) ->
                         pageAttributes(new AttributeFilter(searchText, true, false),
                                 new OffsetPageRequest(offset, limit, new Sort(Sort.Direction.ASC, "id"))),

@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import software.netcore.radman.buisness.exception.DuplicityException;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.dto.LoadingResult;
 import software.netcore.radman.buisness.service.user.radius.dto.*;
 import software.netcore.radman.data.internal.entity.QRadiusGroup;
@@ -59,8 +60,10 @@ public class RadiusUserService {
         return radiusUserRepo.exists(QRadiusUser.radiusUser.username.eq(username));
     }
 
-    public RadiusUserDto updateRadiusUser(@NonNull RadiusUserDto radiusUserDto) {
+    @Transactional
+    public RadiusUserDto updateRadiusUser(@NonNull RadiusUserDto radiusUserDto) throws NotFoundException {
         assert radiusUserDto.getId() != null;
+        radiusUserRepo.findById(radiusUserDto.getId()).orElseThrow(() -> new NotFoundException("User not found"));
         RadiusUser radiusUser = conversionService.convert(radiusUserDto, RadiusUser.class);
         radiusUser = radiusUserRepo.save(radiusUser);
         return conversionService.convert(radiusUser, RadiusUserDto.class);
@@ -135,8 +138,10 @@ public class RadiusUserService {
         return radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.eq(name));
     }
 
-    public RadiusGroupDto updateRadiusUsersGroup(@NonNull RadiusGroupDto radiusGroupDto) {
+    @Transactional
+    public RadiusGroupDto updateRadiusUsersGroup(@NonNull RadiusGroupDto radiusGroupDto) throws NotFoundException {
         assert radiusGroupDto.getId() != null;
+        radiusGroupRepo.findById(radiusGroupDto.getId()).orElseThrow(() -> new NotFoundException("Group not found"));
         RadiusGroup radiusGroup = conversionService.convert(radiusGroupDto, RadiusGroup.class);
         radiusGroup = radiusGroupRepo.save(radiusGroup);
         return conversionService.convert(radiusGroup, RadiusGroupDto.class);

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -14,9 +15,11 @@ import software.netcore.radman.buisness.service.accounting.dto.AccountingFilter;
 import software.netcore.radman.support.IntegrationTest;
 
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -128,6 +131,23 @@ class AccountingServiceTest extends IntegrationTest {
         assertThatThrownBy(() -> service.setAcctStopTime(session, new Date()))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Accounting record not found");
+    }
+
+    /** The record is deleted between the check and the write. It must not be inserted again. */
+    @Test
+    void sessionDeletedWhileItsStopTimeIsSetDoesNotComeBack() {
+        AccountingDto active = session("active");
+        Date stopTime = new Date(START + 60_000) {
+            @Override
+            public Instant toInstant() {
+                CompletableFuture.runAsync(() -> radius.update("DELETE FROM radacct")).join();
+                return super.toInstant();
+            }
+        };
+
+        assertThatThrownBy(() -> service.setAcctStopTime(active, stopTime))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThat(radius.queryForObject("SELECT COUNT(*) FROM radacct", Integer.class)).isZero();
     }
 
     private void insertSession(String username, Long start, Long stop) {

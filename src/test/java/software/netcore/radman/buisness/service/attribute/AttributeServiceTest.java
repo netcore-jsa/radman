@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
 import software.netcore.radman.buisness.service.attribute.dto.AuthenticationAttributeDto;
@@ -48,7 +49,7 @@ class AttributeServiceTest extends IntegrationTest {
     private PlatformTransactionManager transactionManager;
 
     @Test
-    void authenticationAttributeIsCreatedAndUpdated() {
+    void authenticationAttributeIsCreatedAndUpdated() throws NotFoundException {
         AuthenticationAttributeDto created = service.createAuthenticationAttribute(
                 authentication("Password", "first", true));
         assertThat(created.getId()).isNotNull();
@@ -63,7 +64,7 @@ class AttributeServiceTest extends IntegrationTest {
     }
 
     @Test
-    void authorizationAttributeIsCreatedAndUpdated() {
+    void authorizationAttributeIsCreatedAndUpdated() throws NotFoundException {
         AuthorizationAttributeDto created = service.createAuthorizationAttribute(
                 authorization("Message", "first", true));
         assertThat(created.getId()).isNotNull();
@@ -78,7 +79,7 @@ class AttributeServiceTest extends IntegrationTest {
     }
 
     @Test
-    void authenticationAttributeCanBeMadeSensitiveButNotReadableAgain() {
+    void authenticationAttributeCanBeMadeSensitiveButNotReadableAgain() throws NotFoundException {
         AuthenticationAttributeDto attribute = service.createAuthenticationAttribute(authentication("Name", "first", false));
 
         attribute.setSensitiveData(true);
@@ -100,14 +101,18 @@ class AttributeServiceTest extends IntegrationTest {
         new TransactionTemplate(transactionManager).execute(status -> {
             checkAttributeRepo.findById(attribute.getId());
             CompletableFuture.runAsync(() -> radman.update("UPDATE radcheck_attribute SET sensitive_data = TRUE")).join();
-            return service.updateAuthenticationAttribute(attribute);
+            try {
+                return service.updateAuthenticationAttribute(attribute);
+            } catch (NotFoundException e) {
+                throw new AssertionError(e);
+            }
         });
 
         assertThat(rows("radcheck_attribute")).containsExactly("Name second TRUE");
     }
 
     @Test
-    void authorizationAttributeCanBeMadeSensitiveButNotReadableAgain() {
+    void authorizationAttributeCanBeMadeSensitiveButNotReadableAgain() throws NotFoundException {
         AuthorizationAttributeDto attribute = service.createAuthorizationAttribute(authorization("Name", "first", false));
 
         attribute.setSensitiveData(true);
@@ -129,7 +134,11 @@ class AttributeServiceTest extends IntegrationTest {
         new TransactionTemplate(transactionManager).execute(status -> {
             replyAttributeRepo.findById(attribute.getId());
             CompletableFuture.runAsync(() -> radman.update("UPDATE radreply_attribute SET sensitive_data = TRUE")).join();
-            return service.updateAuthorizationAttribute(attribute);
+            try {
+                return service.updateAuthorizationAttribute(attribute);
+            } catch (NotFoundException e) {
+                throw new AssertionError(e);
+            }
         });
 
         assertThat(rows("radreply_attribute")).containsExactly("Name second TRUE");

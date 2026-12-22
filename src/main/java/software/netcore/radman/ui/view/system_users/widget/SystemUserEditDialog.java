@@ -17,8 +17,8 @@ import software.netcore.radman.buisness.service.user.system.SystemUserService;
 import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.buisness.service.user.system.dto.SystemUserDto;
 import software.netcore.radman.ui.UpdateListener;
-import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.BeanCopy;
+import software.netcore.radman.ui.support.SaveFailure;
 
 /**
  * @author daniel
@@ -30,7 +30,8 @@ public class SystemUserEditDialog extends Dialog {
     private final Binder<SystemUserDto> binder;
     private SystemUserDto original;
 
-    public SystemUserEditDialog(SystemUserService service, UpdateListener<SystemUserDto> updateListener) {
+    public SystemUserEditDialog(SystemUserService service, UpdateListener<SystemUserDto> updateListener,
+                                Runnable deletedListener) {
         FormLayout formLayout = new FormLayout();
         formLayout.add(new H3("Edit system user"));
         ComboBox<RoleDto> role = new ComboBox<>("Role", RoleDto.values());
@@ -59,8 +60,10 @@ public class SystemUserEditDialog extends Dialog {
                     setOpened(false);
                 } catch (Exception e) {
                     log.warn("Failed to update system user. Reason = '{}'", e.getMessage());
-                    ErrorNotification.show("Error",
-                            "Ooops, something went wrong, try again please");
+                    SaveFailure.show(e, () -> {
+                        setOpened(false);
+                        deletedListener.run();
+                    });
                 }
             }
         });

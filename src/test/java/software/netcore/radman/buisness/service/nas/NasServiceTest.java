@@ -8,6 +8,7 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.nas.dto.NasDto;
 import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.support.IntegrationTest;
@@ -52,7 +53,7 @@ class NasServiceTest extends IntegrationTest {
     }
 
     @Test
-    void updateChangesTheExistingNas() {
+    void updateChangesTheExistingNas() throws NotFoundException {
         nasService.createNas(nas("other"));
         NasDto nas = nasService.createNas(nas("before"));
         nas.setNasName("after");
@@ -149,7 +150,7 @@ class NasServiceTest extends IntegrationTest {
     }
 
     @Test
-    void nasGroupIsCreatedUpdatedAndDeleted() {
+    void nasGroupIsCreatedUpdatedAndDeleted() throws NotFoundException {
         NasGroupDto group = nasGroup("routers", "10.0.0.1");
         group.setNasPortId("7");
 

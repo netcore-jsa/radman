@@ -1,21 +1,22 @@
 package software.netcore.radman.security;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.ldap.core.DirContextAdapter;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
-import software.netcore.radman.data.internal.entity.AuthProvider;
 import software.netcore.radman.data.internal.entity.Role;
-import software.netcore.radman.data.internal.entity.SystemUser;
 import software.netcore.radman.data.internal.repo.SystemUserRepo;
 
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -28,15 +29,16 @@ class LoginSuccessHandlerTest {
 
     @Test
     void loginOfLocalUserIsRecordedInEpochSeconds() throws Exception {
-        SystemUser user = storedUser("admin", AuthProvider.LOCAL);
+        when(systemUserRepo.updateLastLoginTime(eq("admin"), anyLong())).thenReturn(1);
         long before = Instant.now().getEpochSecond();
 
         String redirect = logIn(new UsernamePasswordAuthenticationToken("admin", "hash",
                 RoleAuthority.asCollection(new RoleAuthority(Role.ADMIN))));
 
         assertThat(redirect).isEqualTo("/");
-        assertThat(user.getLastLoginTime()).isBetween(before, Instant.now().getEpochSecond());
-        verify(systemUserRepo).save(user);
+        ArgumentCaptor<Long> time = ArgumentCaptor.forClass(Long.class);
+        verify(systemUserRepo).updateLastLoginTime(eq("admin"), time.capture());
+        assertThat(time.getValue()).isBetween(before, Instant.now().getEpochSecond());
     }
 
     /**
@@ -44,14 +46,12 @@ class LoginSuccessHandlerTest {
      */
     @Test
     void loginOfLdapUserIsRecorded() throws Exception {
-        SystemUser user = storedUser("jane", AuthProvider.LDAP);
         LdapAuthenticationProvider ldap = new LdapAuthenticationProvider(
                 authentication -> new DirContextAdapter("uid=" + authentication.getName()));
 
         logIn(ldap.authenticate(new UsernamePasswordAuthenticationToken("jane", "password")));
 
-        assertThat(user.getLastLoginTime()).isNotNull();
-        verify(systemUserRepo).save(user);
+        verify(systemUserRepo).updateLastLoginTime(eq("jane"), anyLong());
     }
 
     @Test
@@ -63,18 +63,9 @@ class LoginSuccessHandlerTest {
 
     @Test
     void databaseFailureDoesNotPreventTheLogin() throws Exception {
-        when(systemUserRepo.save(storedUser("admin", AuthProvider.LOCAL))).thenThrow(new IllegalStateException());
+        when(systemUserRepo.updateLastLoginTime(eq("admin"), anyLong())).thenThrow(new IllegalStateException());
 
         assertThat(logIn(new UsernamePasswordAuthenticationToken("admin", "hash"))).isEqualTo("/");
-    }
-
-    private SystemUser storedUser(String username, AuthProvider authProvider) {
-        SystemUser user = new SystemUser();
-        user.setId(1L);
-        user.setUsername(username);
-        user.setAuthProvider(authProvider);
-        when(systemUserRepo.findByUsername(username)).thenReturn(user);
-        return user;
     }
 
     private String logIn(Authentication authentication) throws Exception {

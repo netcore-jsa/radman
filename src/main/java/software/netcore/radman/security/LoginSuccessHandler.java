@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
-import software.netcore.radman.data.internal.entity.SystemUser;
 import software.netcore.radman.data.internal.repo.SystemUserRepo;
 
 import javax.servlet.ServletException;
@@ -28,9 +27,9 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
         super.onAuthenticationSuccess(request, response, authentication);
 
         try {
-            SystemUser systemUser = systemUserRepo.findByUsername(authentication.getName());
-            systemUser.setLastLoginTime(Instant.now().getEpochSecond());
-            systemUserRepo.save(systemUser);
+            if (systemUserRepo.updateLastLoginTime(authentication.getName(), Instant.now().getEpochSecond()) == 0) {
+                log.warn("Failed to update system user '{}' last login time", authentication.getName());
+            }
         } catch (Exception ex) {
             log.warn("Failed to update system user '{}' last login time", authentication.getName());
         }

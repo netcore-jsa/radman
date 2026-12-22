@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AttributesBrowserTest extends BrowserTest {
 
     private static final String SENSITIVE_WARNING = "WARNING: Creating an attribute as \"Sensitive\"";
+    private static final String MAKE_SENSITIVE_WARNING = "WARNING: Making an attribute \"Sensitive\"";
 
     private enum Kind {
 
@@ -187,6 +188,93 @@ class AttributesBrowserTest extends BrowserTest {
         section.click("Edit");
         assertThat(edit.value("Description")).isEqualTo("some class");
         assertThat(attributes(kind)).containsExactly("Class | some class | true");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void editMakesAnAttributeSensitive(Kind kind) {
+        insertAttribute(kind, "Class", "some class", false);
+        insertUser("alice", "first");
+        insertRadiusRecords();
+        Section section = openBlock(kind);
+        section.select("Name", "Class");
+        section.click("Edit");
+        Dialog edit = dialog("Edit " + kind.name + " attribute");
+        assertThat(edit.isChecked("Sensitive")).isFalse();
+        assertThat(edit.isCheckboxEnabled("Sensitive")).isTrue();
+        assertThat(edit.text()).doesNotContain(MAKE_SENSITIVE_WARNING);
+
+        edit.setCheckbox("Sensitive", true);
+        browser.eventually(() -> assertThat(edit.text()).contains(MAKE_SENSITIVE_WARNING));
+        edit.setCheckbox("Sensitive", false);
+        browser.eventually(() -> assertThat(edit.text()).doesNotContain(MAKE_SENSITIVE_WARNING));
+        edit.setCheckbox("Sensitive", true);
+        edit.finish("Save");
+
+        section.expectColumn("Sensitive Data", "true");
+        assertThat(attributes(kind)).containsExactly("Class | some class | true");
+        section.click("Edit");
+        assertThat(edit.isChecked("Sensitive")).isTrue();
+        assertThat(edit.isCheckboxEnabled("Sensitive")).isFalse();
+        assertThat(edit.text()).doesNotContain(MAKE_SENSITIVE_WARNING);
+
+        openAsAdmin(Screen.AUTH);
+        Section auth = section(kind.name.replaceFirst("a", "A"));
+        auth.expectColumn("Class", "= *", "= *");
+        auth.click("Assign attribute");
+        Dialog assign = dialog("Assign " + kind.name + " attribute");
+        assign.choose("Attribute", "Class");
+        browser.eventually(() -> assertThat(assign.isMasked("Value")).isTrue());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void cancelledTickLeavesTheAttributeReadable(Kind kind) {
+        insertAttribute(kind, "Class", "some class", false);
+        insertAttribute(kind, "Secret-Word", "secret", true);
+        Section section = openBlock(kind);
+        section.select("Name", "Class");
+        section.click("Edit");
+        Dialog edit = dialog("Edit " + kind.name + " attribute");
+        edit.setCheckbox("Sensitive", true);
+
+        edit.finish("Cancel");
+
+        section.expectColumn("Sensitive Data", "false", "true");
+        assertThat(attributes(kind)).containsExactly("Class | some class | false", "Secret-Word | secret | true");
+        section.click("Edit");
+        assertThat(edit.isChecked("Sensitive")).isFalse();
+        assertThat(edit.text()).doesNotContain(MAKE_SENSITIVE_WARNING);
+        edit.finish("Cancel");
+
+        // The dialog is reused, so the state of one attribute must not stay for the next one
+        section.select("Name", "Secret-Word");
+        section.click("Edit");
+        assertThat(edit.isChecked("Sensitive")).isTrue();
+        assertThat(edit.isCheckboxEnabled("Sensitive")).isFalse();
+        edit.finish("Cancel");
+        section.select("Name", "Class");
+        section.click("Edit");
+        assertThat(edit.isChecked("Sensitive")).isFalse();
+        assertThat(edit.isCheckboxEnabled("Sensitive")).isTrue();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void stalePageDoesNotMakeAnAttributeReadable(Kind kind) {
+        insertAttribute(kind, "Class", "some class", false);
+        Section section = openBlock(kind);
+        section.select("Name", "Class");
+        section.click("Edit");
+        Dialog edit = dialog("Edit " + kind.name + " attribute");
+        // Another administrator makes the attribute sensitive meanwhile
+        radman.update("UPDATE " + kind.attributeTable + " SET sensitive_data = TRUE");
+
+        edit.type("Description", "changed");
+        edit.finish("Save");
+
+        section.expectColumn("Sensitive Data", "true");
+        assertThat(attributes(kind)).containsExactly("Class | changed | true");
     }
 
     @ParameterizedTest

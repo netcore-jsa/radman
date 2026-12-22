@@ -230,6 +230,10 @@ public class Dialog {
         }
     }
 
+    public boolean isCheckboxEnabled(String caption) {
+        return browser.<Boolean>js(FIND + "return !checkbox(root, arguments[1]).disabled", title, caption);
+    }
+
     public boolean isChecked(String caption) {
         return browser.<Boolean>js(FIND + "return checkbox(root, arguments[1]).checked", title, caption);
     }

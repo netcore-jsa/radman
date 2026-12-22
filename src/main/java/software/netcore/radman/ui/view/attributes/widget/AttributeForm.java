@@ -2,9 +2,6 @@ package software.netcore.radman.ui.view.attributes.widget;
 
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.Hr;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
@@ -15,13 +12,6 @@ import org.springframework.beans.BeanUtils;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 
 public class AttributeForm<T extends AttributeDto> extends FormLayout {
-
-    private static final String SENSITIVE_DATA_WARNING_MESSAGE = "" +
-            "WARNING: " +
-            "Creating an attribute as \"Sensitive\" - " +
-            "this can not be changed later. " +
-            "If you want to see the attribute value, " +
-            "you will have to delete and re-create this attribute.";
 
     private final Binder<T> binder;
     @Getter
@@ -36,13 +26,7 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
         description.setWidthFull();
         Checkbox sensitive = new Checkbox("Sensitive");
         sensitive.setWidthFull();
-        Span sensitiveDataWarningMessage = new Span(SENSITIVE_DATA_WARNING_MESSAGE);
-        sensitiveDataWarningMessage.getElement().getStyle().set("font-weight", "500");
-        sensitiveDataWarningMessage.getElement().getStyle().set("word-break", "break-word");
-        Div sensitiveDataWarningContainer = new Div();
-        sensitiveDataWarningContainer.setWidthFull();
-        sensitiveDataWarningContainer.add(new Hr());
-        sensitiveDataWarningContainer.add(sensitiveDataWarningMessage);
+        SensitiveDataWarning sensitiveDataWarning = new SensitiveDataWarning("Creating an attribute as");
 
         binder = new BeanValidationBinder<>(clazz);
         binder.setBean(BeanUtils.instantiateClass(clazz));
@@ -52,9 +36,9 @@ public class AttributeForm<T extends AttributeDto> extends FormLayout {
 
         sensitive.addValueChangeListener(event -> {
             if (event.getValue()) {
-                add(sensitiveDataWarningContainer);
+                add(sensitiveDataWarning);
             } else {
-                remove(sensitiveDataWarningContainer);
+                remove(sensitiveDataWarning);
             }
         });
 

@@ -81,14 +81,28 @@ public class AttributeService {
         return replyAttributeRepo.exists(QRadReplyAttribute.radReplyAttribute.name.eq(name));
     }
 
+    /**
+     * A sensitive attribute stays sensitive, whatever the DTO says: it may have been read before the flag was set.
+     */
+    @Transactional
     public AuthenticationAttributeDto updateAuthenticationAttribute(@NotNull AuthenticationAttributeDto attributeDto) {
         RadCheckAttribute attribute = conversionService.convert(attributeDto, RadCheckAttribute.class);
+        if (checkAttributeRepo.findById(attribute.getId()).map(RadCheckAttribute::isSensitiveData).orElse(false)) {
+            attribute.setSensitiveData(true);
+        }
         attribute = checkAttributeRepo.save(attribute);
         return conversionService.convert(attribute, AuthenticationAttributeDto.class);
     }
 
+    /**
+     * A sensitive attribute stays sensitive, whatever the DTO says: it may have been read before the flag was set.
+     */
+    @Transactional
     public AuthorizationAttributeDto updateAuthorizationAttribute(@NonNull AuthorizationAttributeDto attributeDto) {
         RadReplyAttribute attribute = conversionService.convert(attributeDto, RadReplyAttribute.class);
+        if (replyAttributeRepo.findById(attribute.getId()).map(RadReplyAttribute::isSensitiveData).orElse(false)) {
+            attribute.setSensitiveData(true);
+        }
         attribute = replyAttributeRepo.save(attribute);
         return conversionService.convert(attribute, AuthorizationAttributeDto.class);
     }

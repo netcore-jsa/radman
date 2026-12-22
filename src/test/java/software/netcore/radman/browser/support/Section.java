@@ -1,5 +1,7 @@
 package software.netcore.radman.browser.support;
 
+import org.openqa.selenium.Keys;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -11,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class Section {
 
     private static final String FIND = "const root = section(arguments[0]); ";
+    private static final String CELL = FIND
+            + "const cell = gridRows(root.querySelector('vaadin-grid'))[arguments[1]].children[arguments[2]]; ";
 
     private final Chrome browser;
     private final String heading;
@@ -85,6 +89,84 @@ public class Section {
         browser.click(row + "return row ? row.children[0]._content : null", heading, index);
         browser.eventually(() -> assertThat(browser.<Boolean>js(row + "return row.hasAttribute('selected')",
                 heading, index)).as("row %s is selected", index).isTrue());
+    }
+
+    /**
+     * Clicks a cell in the middle. Rows are counted from the top, and columns from the left, the one with the
+     * checkboxes included.
+     */
+    public void clickCell(int row, int column) {
+        browser.click(CELL + "return cell._content", heading, row, column);
+    }
+
+    public void doubleClickCell(int row, int column) {
+        browser.doubleClick(CELL + "return cell._content", heading, row, column);
+    }
+
+    /**
+     * Clicks a cell near its left edge, where it has only its padding.
+     */
+    public void clickCellPadding(int row, int column) {
+        browser.clickNearLeftEdge(CELL + "return cell", heading, row, column);
+    }
+
+    /**
+     * Drags the mouse to the right inside a cell, as to mark its text.
+     */
+    public void dragInCell(int row, int column) {
+        browser.drag(CELL + "return cell._content", 30, heading, row, column);
+    }
+
+    /**
+     * Clicks several cells of one column before the browser can send the first click.
+     */
+    public void clickCellsAtOnce(int column, int... rows) {
+        for (int row : rows) {
+            browser.js(CELL + "cell._content.click()", heading, row, column);
+        }
+        browser.settle();
+    }
+
+    public void pressSpace(int row, int column) {
+        browser.type(CELL + "return cell", Keys.SPACE, heading, row, column);
+    }
+
+    /**
+     * Marks a row as one whose data is still on the way, or takes the mark away. The grid does this while it scrolls,
+     * too briefly to be clicked by a test.
+     */
+    public void setLoading(int row, boolean loading) {
+        browser.js(CELL + "cell.parentElement.toggleAttribute('loading', arguments[3])", heading, row, 0, loading);
+    }
+
+    /**
+     * Drags the right edge of a column header to the right, and waits until the column is wider.
+     */
+    public void widenColumn(int column) {
+        String header = FIND + "const row = [...root.querySelector('vaadin-grid').$.header.children]"
+                + ".find(r => !r.hidden); const cell = row.children[arguments[1]]; ";
+        String width = header + "return cell.getBoundingClientRect().width";
+        double before = browser.<Number>js(width, heading, column).doubleValue();
+        browser.drag(header + "return cell.querySelector('[part=\"resize-handle\"]')", 40, heading, column);
+        browser.eventually(() -> assertThat(browser.<Number>js(width, heading, column).doubleValue())
+                .isGreaterThan(before));
+    }
+
+    /**
+     * Cursor that the mouse has over a cell.
+     */
+    public String cursor(int row, int column) {
+        return browser.js(CELL + "return getComputedStyle(cell._content).cursor", heading, row, column);
+    }
+
+    /**
+     * Texts of one column in the selected rows on the screen, from top to bottom.
+     */
+    public List<String> selected(String column) {
+        int index = columns().indexOf(column);
+        assertThat(index).as("position of the column '%s' in %s", column, columns()).isNotNegative();
+        return browser.js(FIND + "return gridRows(root.querySelector('vaadin-grid'))"
+                + ".filter(r => r.hasAttribute('selected')).map(r => gridCells(r)[arguments[1]])", heading, index);
     }
 
     public List<String> sortableColumns() {

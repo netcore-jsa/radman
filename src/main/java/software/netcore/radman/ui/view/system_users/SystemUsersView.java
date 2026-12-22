@@ -99,6 +99,7 @@ public class SystemUsersView extends VerticalLayout {
                 SystemUserDto user = grid.getSelectionModel().getFirstSelectedItem().orElse(null);
                 if (Objects.nonNull(user)) {
                     service.deleteSystemUser(user);
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                     deleteDialog.setOpened(false);
                 }
@@ -128,6 +129,7 @@ public class SystemUsersView extends VerticalLayout {
 
             TextField search = new TextField(event -> {
                 filter.setSearchText(event.getValue());
+                grid.deselectAll();
                 grid.getDataProvider().refreshAll();
             });
             search.setValueChangeMode(ValueChangeMode.EAGER);

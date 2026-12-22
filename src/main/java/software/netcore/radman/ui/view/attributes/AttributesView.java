@@ -100,6 +100,7 @@ public class AttributesView extends VerticalLayout {
                 optional.ifPresent(attributeDto -> {
                     try {
                         deleteAttribute(attributeDto, removeFromRadius.getValue());
+                        grid.deselectAll();
                         grid.getDataProvider().refreshAll();
                     } catch (Exception e) {
                         log.warn("Failed to create attribute. Reason = '{}'", e.getMessage());
@@ -146,6 +147,7 @@ public class AttributesView extends VerticalLayout {
 
             TextField search = new TextField(event -> {
                 filter.setSearchText(event.getValue());
+                grid.deselectAll();
                 grid.getDataProvider().refreshAll();
             });
             search.setValueChangeMode(ValueChangeMode.EAGER);

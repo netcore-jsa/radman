@@ -88,6 +88,7 @@ public class NasGroupsView extends VerticalLayout {
             optional.ifPresent(nasGroupDto -> {
                 try {
                     nasService.deleteNasGroup(nasGroupDto);
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                 } catch (Exception e) {
                     log.warn("Failed to delete NAS group. Reason = '{}'", e.getMessage());
@@ -124,6 +125,7 @@ public class NasGroupsView extends VerticalLayout {
 
         TextField search = new TextField(event -> {
             filter.setSearchText(event.getValue());
+            grid.deselectAll();
             grid.getDataProvider().refreshAll();
         });
         search.setValueChangeMode(ValueChangeMode.EAGER);

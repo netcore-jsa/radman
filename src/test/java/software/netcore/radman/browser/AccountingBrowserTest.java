@@ -89,6 +89,25 @@ class AccountingBrowserTest extends BrowserTest {
     }
 
     @Test
+    void sessionThatTheSearchOrTheFilterHidesIsNoLongerSelected() {
+        insertSession("s1", "alice", START, null);
+        insertSession("s2", "bob", START.plusSeconds(60), START.plusSeconds(120));
+        openAsAdmin(Screen.ACCOUNTING);
+        section().setCheckbox("Filter only active sessions", false);
+        section().select("Username", "bob");
+        assertThat(section().isEnabled("Set Acct Stop Time")).isTrue();
+
+        section().setCheckbox("Filter only active sessions", true);
+        section().expectColumn("Username", "alice");
+        assertThat(section().isEnabled("Set Acct Stop Time")).isFalse();
+
+        section().select("Username", "alice");
+        section().search("nobody");
+        section().expectColumn("Username");
+        assertThat(section().isEnabled("Set Acct Stop Time")).isFalse();
+    }
+
+    @Test
     void setsTheStopTimeOfTheSelectedSession() {
         insertSession("s1", "alice", START, null);
         insertSession("s2", "bob", START.plusSeconds(60), null);

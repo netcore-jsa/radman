@@ -16,6 +16,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
 import software.netcore.radman.buisness.service.dto.LoadingResult;
 import software.netcore.radman.buisness.service.security.SecurityService;
@@ -85,9 +86,15 @@ public class UserGroupsView extends VerticalLayout {
             optional.ifPresent(radiusGroupDto -> {
                 try {
                     service.deleteRadiusUsersGroup(radiusGroupDto, removeFromRadius.getValue());
+                    grid.deselectAll();
                     grid.getDataProvider().refreshAll();
                 } catch (Exception e) {
                     log.warn("Failed to delete users group. Reason = '{}'", e.getMessage());
+                    if (e instanceof OptimisticLockingFailureException) {
+                        // the grid shows an old name, and trying again would fail for the same reason
+                        grid.deselectAll();
+                        grid.getDataProvider().refreshAll();
+                    }
                     ErrorNotification.show("Error",
                             "Ooops, something went wrong, try again please");
                 }
@@ -133,6 +140,7 @@ public class UserGroupsView extends VerticalLayout {
 
         TextField search = new TextField(event -> {
             filter.setSearchText(event.getValue());
+            grid.deselectAll();
             grid.getDataProvider().refreshAll();
         });
         search.setValueChangeMode(ValueChangeMode.EAGER);

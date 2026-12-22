@@ -5,6 +5,7 @@ import com.querydsl.core.types.Predicate;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.ConversionService;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -64,8 +65,16 @@ public class RadiusUserService {
         return conversionService.convert(radiusUser, RadiusUserDto.class);
     }
 
+    /**
+     * @throws OptimisticLockingFailureException if the user should be removed from Radius too, but was renamed in the
+     *                                           meantime. Somebody else may have the name by now
+     */
     @Transactional("transactionManager")
     public void deleteRadiusUser(@NonNull RadiusUserDto radiusUserDto, boolean removeFromRadius) {
+        if (removeFromRadius && radiusUserRepo.exists(QRadiusUser.radiusUser.id.eq(radiusUserDto.getId())
+                .and(QRadiusUser.radiusUser.username.ne(radiusUserDto.getUsername())))) {
+            throw new OptimisticLockingFailureException("User was renamed in the meantime");
+        }
         radiusUserRepo.deleteById(radiusUserDto.getId());
         if (removeFromRadius) {
             radCheckRepo.deleteAllByUsername(radiusUserDto.getUsername());
@@ -132,8 +141,16 @@ public class RadiusUserService {
         return conversionService.convert(radiusGroup, RadiusGroupDto.class);
     }
 
+    /**
+     * @throws OptimisticLockingFailureException if the group should be removed from Radius too, but was renamed in the
+     *                                           meantime. Another group may have the name by now
+     */
     @Transactional("transactionManager")
     public void deleteRadiusUsersGroup(@NonNull RadiusGroupDto radiusGroupDto, boolean removeFromRadius) {
+        if (removeFromRadius && radiusGroupRepo.exists(QRadiusGroup.radiusGroup.id.eq(radiusGroupDto.getId())
+                .and(QRadiusGroup.radiusGroup.name.ne(radiusGroupDto.getName())))) {
+            throw new OptimisticLockingFailureException("Group was renamed in the meantime");
+        }
         radiusGroupRepo.deleteById(radiusGroupDto.getId());
         if (removeFromRadius) {
             radGroupCheckRepo.deleteAllByGroupName(radiusGroupDto.getName());

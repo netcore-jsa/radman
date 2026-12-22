@@ -25,6 +25,7 @@ import software.netcore.radman.data.radius.entity.RadUserGroup;
 import software.netcore.radman.data.radius.repo.*;
 import software.netcore.radman.ui.support.Filter;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -214,8 +215,17 @@ public class RadiusUserService {
                 .and(QRadUserGroup.radUserGroup.username.eq(username)));
     }
 
-    public void removeRadiusUserFromGroup(@NonNull RadiusUserToGroupDto radiusUserToGroupDto) {
-        radUserGroupRepo.deleteById(radiusUserToGroupDto.getId());
+    /**
+     * Removes all of the memberships, or none. Those that are gone already are skipped.
+     */
+    @Transactional("txRadius")
+    public void removeRadiusUsersFromGroups(@NonNull Collection<RadiusUserToGroupDto> memberships) {
+        List<Integer> ids = memberships.stream()
+                .map(RadiusUserToGroupDto::getId)
+                .collect(Collectors.toList());
+        if (!ids.isEmpty()) {
+            radUserGroupRepo.deleteByIds(ids);
+        }
     }
 
     public long countRadiusUserToGroupRecords(@NonNull Filter filter) {

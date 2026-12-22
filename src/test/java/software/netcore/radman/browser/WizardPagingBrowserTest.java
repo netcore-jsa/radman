@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import software.netcore.radman.browser.support.BrowserTest;
 import software.netcore.radman.browser.support.Dialog;
 import software.netcore.radman.browser.support.Screen;
+import software.netcore.radman.browser.support.Section;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -66,6 +67,31 @@ class WizardPagingBrowserTest extends BrowserTest {
 
         assertThat(query(radius, "SELECT nasipaddress FROM radhuntgroup WHERE groupname = 'all'"))
                 .containsExactlyInAnyOrder("nas002", "nas061", "nas123");
+    }
+
+    /**
+     * A row that was clicked is still selected after it was scrolled away, and a second click unselects it.
+     */
+    @Test
+    void clickedRowsStaySelectedWhileScrolling() {
+        openAsAdmin(Screen.NAS);
+        Dialog wizard = openWizardFor("NAS group", "Create NAS group");
+        wizard.type("Group name", "all");
+        Section table = wizard.section();
+        browser.eventually(() -> assertThat(table.size()).isEqualTo(ENTRIES));
+        table.clickCell(0, 1);
+        table.clickCell(1, 1);
+        table.scrollTo(ENTRIES - 1);
+        browser.eventually(() -> assertThat(table.column("Nas Name")).contains("nas123"));
+        table.clickCell(table.column("Nas Name").indexOf("nas123"), 1);
+        table.scrollTo(0);
+        browser.eventually(() -> assertThat(table.selected("Nas Name")).containsExactly("nas001", "nas002"));
+        table.clickCell(0, 1);
+        browser.eventually(() -> assertThat(table.selected("Nas Name")).containsExactly("nas002"));
+        wizard.finish("Finish");
+
+        assertThat(query(radius, "SELECT nasipaddress FROM radhuntgroup WHERE groupname = 'all'"))
+                .containsExactlyInAnyOrder("nas002", "nas123");
     }
 
     @Test

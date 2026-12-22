@@ -13,7 +13,7 @@ import javax.validation.constraints.NotEmpty;
 @Setter
 @Getter
 @NoArgsConstructor
-@EqualsAndHashCode
+@EqualsAndHashCode(of = {"id", "username", "groupName"})
 public class RadiusUserToGroupDto {
 
     private Integer id;

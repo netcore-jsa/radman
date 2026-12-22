@@ -16,6 +16,7 @@ import software.netcore.radman.buisness.service.nas.dto.NasDto;
 import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.ui.component.ErrorMessage;
 import software.netcore.radman.ui.component.wizard.WizardStep;
+import software.netcore.radman.ui.support.RowClickSelection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +50,7 @@ class NasGroupStep extends WizardStep<NewEntityDto> {
                 .build();
         grid.setDataProvider(dataProvider);
         grid.setSelectionMode(Grid.SelectionMode.MULTI);
+        RowClickSelection.enable(grid);
         grid.addSelectionListener(event -> selectionError.clear());
         grid.setHeight("300px");
 

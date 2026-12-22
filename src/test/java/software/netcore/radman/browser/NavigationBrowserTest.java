@@ -155,7 +155,8 @@ class NavigationBrowserTest extends BrowserTest {
                         "Connect Info Start", "Connect Info Stop", "Nas Port Id", "Nas Port Type", "Rad Acct Id",
                         "Realm").collect(Collectors.toList());
             case USER_TO_GROUP:
-                return Arrays.asList("Username", "Group Name", "User In Radman", "Group In Radman");
+                // the first one has the checkboxes
+                return Arrays.asList("", "Username", "Group Name", "User In Radman", "Group In Radman");
             case SYSTEM_USERS:
                 return Arrays.asList("Username", "Role", "Last login time", "Authentication provider");
             default:

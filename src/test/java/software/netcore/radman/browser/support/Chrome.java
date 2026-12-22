@@ -169,6 +169,31 @@ public final class Chrome {
     }
 
     /**
+     * Clicks the element found by the script a few pixels right of its left edge, and waits for the server.
+     */
+    void clickNearLeftEdge(String script, Object... arguments) {
+        retry(() -> {
+            WebElement element = element(script, arguments);
+            int fromCentre = 4 - element.getSize().getWidth() / 2;
+            new Actions(driver).moveToElement(element).moveByOffset(fromCentre, 0).click().perform();
+            return null;
+        });
+        settle();
+    }
+
+    /**
+     * Presses the mouse button on the element found by the script, moves to the right and releases it.
+     */
+    void drag(String script, int pixels, Object... arguments) {
+        retry(() -> {
+            new Actions(driver).moveToElement(element(script, arguments))
+                    .clickAndHold().moveByOffset(pixels, 0).release().perform();
+            return null;
+        });
+        settle();
+    }
+
+    /**
      * Sends keys to the element found by the script.
      */
     public void type(String script, CharSequence keys, Object... arguments) {

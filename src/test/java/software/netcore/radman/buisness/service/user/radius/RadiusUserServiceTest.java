@@ -22,6 +22,8 @@ import software.netcore.radman.ui.support.Filter;
 
 import java.util.List;
 
+import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -298,8 +300,48 @@ class RadiusUserServiceTest extends IntegrationTest {
         assertThat(created.getId()).isNotNull();
         assertThat(membershipRows()).containsExactly("john staff", "john guests", "jane staff");
 
-        service.removeRadiusUserFromGroup(created);
+        service.removeRadiusUsersFromGroups(singletonList(created));
         assertThat(membershipRows()).containsExactly("john guests", "jane staff");
+    }
+
+    @Test
+    void severalMembershipsAreRemovedTogether() throws DuplicityException {
+        RadiusUserToGroupDto first = service.addRadiusUserToGroup(membership("john", "staff"));
+        service.addRadiusUserToGroup(membership("john", "guests"));
+        RadiusUserToGroupDto last = service.addRadiusUserToGroup(membership("jane", "staff"));
+
+        service.removeRadiusUsersFromGroups(asList(first, last));
+
+        assertThat(membershipRows()).containsExactly("john guests");
+    }
+
+    @Test
+    void membershipThatIsAlreadyGoneDoesNotStopTheRemovalOfTheOthers() throws DuplicityException {
+        RadiusUserToGroupDto gone = service.addRadiusUserToGroup(membership("john", "staff"));
+        RadiusUserToGroupDto other = service.addRadiusUserToGroup(membership("jane", "staff"));
+        service.removeRadiusUsersFromGroups(singletonList(gone));
+
+        service.removeRadiusUsersFromGroups(asList(gone, other));
+
+        assertThat(membershipRows()).isEmpty();
+    }
+
+    /** A real failure: a foreign key of a table that only exists here protects the last membership. */
+    @Test
+    void noMembershipIsRemovedIfOneCannotBe() throws DuplicityException {
+        RadiusUserToGroupDto first = service.addRadiusUserToGroup(membership("john", "staff"));
+        RadiusUserToGroupDto kept = service.addRadiusUserToGroup(membership("jane", "staff"));
+        radius.execute("CREATE TABLE protection (id INT REFERENCES radusergroup (id))");
+        try {
+            radius.update("INSERT INTO protection VALUES (?)", kept.getId());
+
+            assertThatThrownBy(() -> service.removeRadiusUsersFromGroups(asList(first, kept)))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        } finally {
+            radius.execute("DROP TABLE protection");
+        }
+
+        assertThat(membershipRows()).containsExactly("john staff", "jane staff");
     }
 
     @Test

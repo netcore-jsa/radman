@@ -8,7 +8,9 @@ import software.netcore.radman.browser.support.Screen;
 import software.netcore.radman.browser.support.Section;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,6 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Every screen, for every kind of visitor.
  */
 class NavigationBrowserTest extends BrowserTest {
+
+    /** Background of the current menu entry and of the one under the mouse. */
+    private static final String HIGHLIGHTED = "rgb(51, 62, 72)";
+    private static final String TRANSPARENT = "rgba(0, 0, 0, 0)";
+    private static final String MENU_ENTRIES_THAT_CAN_BE_CLICKED =
+            "const entries = deepAll(document, '#page-nav-links a, #page-nav-links vaadin-button');";
 
     @ParameterizedTest
     @EnumSource(Screen.class)
@@ -104,6 +112,43 @@ class NavigationBrowserTest extends BrowserTest {
         assertThat(menuEntries()).startsWith("RadMan", "Users").doesNotContain("Add");
         assertThat(browser.<List<?>>js("return deepAll(document, '#page-nav-links vaadin-button')")).isEmpty();
         assertThat(browser.<Long>js("return deepAll(document, '#page-nav-links .separator').length")).isEqualTo(2);
+    }
+
+    @Test
+    void everyMenuEntryIsHighlightedUnderTheMouse() {
+        openAsAdmin(Screen.NAS);
+        List<String> entries = browser.js(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.map(text)");
+        assertThat(entries).hasSize(Screen.values().length + 1).contains("Add");
+
+        browser.hover("return document.querySelector('h4')");
+        expectHighlighted(entries, Screen.NAS.menuLabel());
+        for (String entry : entries) {
+            browser.hover(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.find(e => text(e) === arguments[0])", entry);
+            expectHighlighted(entries, Screen.NAS.menuLabel(), entry);
+        }
+
+        Map<String, String> verticalExtents = menuEntryProperties(
+                "e.getBoundingClientRect().top + ' to ' + e.getBoundingClientRect().bottom");
+        assertThat(new HashSet<>(verticalExtents.values())).as("top and bottom of %s", verticalExtents).hasSize(1);
+    }
+
+    /**
+     * Waits until exactly the given entries have the highlight, and all others none.
+     */
+    private void expectHighlighted(List<String> entries, String... highlighted) {
+        Map<String, String> expected = entries.stream().collect(Collectors.toMap(entry -> entry,
+                entry -> Arrays.asList(highlighted).contains(entry) ? HIGHLIGHTED : TRANSPARENT));
+        browser.eventually(() -> assertThat(menuEntryProperties("getComputedStyle(e).backgroundColor"))
+                .isEqualTo(expected));
+    }
+
+    /**
+     * @param expression JavaScript expression about the menu entry {@code e}
+     * @return value of the expression for every entry that can be clicked, by its label
+     */
+    private Map<String, String> menuEntryProperties(String expression) {
+        return browser.js(MENU_ENTRIES_THAT_CAN_BE_CLICKED
+                + "return Object.fromEntries(entries.map(e => [text(e), " + expression + "]))");
     }
 
     /**

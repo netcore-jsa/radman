@@ -157,6 +157,16 @@ public final class Chrome {
     }
 
     /**
+     * Moves the mouse over the element found by the script and leaves it there.
+     */
+    public void hover(String script, Object... arguments) {
+        retry(() -> {
+            new Actions(driver).moveToElement(element(script, arguments)).perform();
+            return null;
+        });
+    }
+
+    /**
      * Double-clicks the element found by the script and waits for the server. The second click comes after a moment, as
      * from a human, so the server has often answered the first one by then.
      */

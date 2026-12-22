@@ -1,13 +1,18 @@
 = Version 1.1.0 =
 Features:
   Added "Add" to the menu, a wizard that creates a NAS, NAS group, user, user group or attribute together with its groups, users and attribute values (#34, #37)
-  Failed deletes, loads from Radius and accounting changes now show an error message
+  Failed deletes of system users, loads from Radius, accounting changes and confirmed NAS changes now show an error message
 
 Fixes:
   Fixed views being accessible without login (security fix)
   Fixed read-only users being able to set the accounting stop time (security fix)
   Fixed the one-time admin credentials staying valid after a local admin was created (security fix)
+  Fixed the search on the NAS view finding secrets, which let read-only users guess them (security fix)
   Fixed a cancelled edit changing the selected row, and a following delete with "Remove from Radius" using the changed name
+  Fixed "Remove from Radius" deleting the records of another user or group, if somebody else renamed the shown one in the meantime
+  Fixed actions on a selected row that is hidden by the search. The search now clears the selection
+  Fixed two quick clicks on "Create" creating a NAS or NAS group twice
+  Fixed a too long description of an attribute being reported as an existing name
   Fixed partial deletes when removing a user, group or attribute from RadMan and Radius fails
   Fixed losing the old value of an attribute when assigning a new one fails
   Fixed missing entries and "Internal error" in dropdowns with more than 50 entries (#56)

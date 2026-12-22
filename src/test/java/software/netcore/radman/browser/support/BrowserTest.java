@@ -133,6 +133,24 @@ public abstract class BrowserTest extends IntegrationTest {
         return new Dialog(browser, title);
     }
 
+    /**
+     * Presses "Add" in the menu, which opens the wizard with its first step. The title of the wizard is that of the step.
+     */
+    protected Dialog openWizard() {
+        browser.click("return deepAll(document, '#page-nav-links vaadin-button').find(b => text(b) === 'Add')");
+        return dialog("Add");
+    }
+
+    /**
+     * Opens the wizard and goes to the first step for a type of entity.
+     */
+    protected Dialog openWizardFor(String type, String titleOfStep) {
+        Dialog wizard = openWizard();
+        wizard.chooseRadioButton(type);
+        wizard.click("Next");
+        return dialog(titleOfStep);
+    }
+
     protected int openDialogs() {
         return browser.<Long>js("return [...document.querySelectorAll('vaadin-dialog-overlay')]"
                 + ".filter(o => o.opened).length").intValue();

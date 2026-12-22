@@ -53,6 +53,10 @@ public class RadiusUserService {
         return conversionService.convert(radiusUser, RadiusUserDto.class);
     }
 
+    public boolean existsRadiusUser(String username) {
+        return radiusUserRepo.exists(QRadiusUser.radiusUser.username.eq(username));
+    }
+
     public RadiusUserDto updateRadiusUser(@NonNull RadiusUserDto radiusUserDto) {
         assert radiusUserDto.getId() != null;
         RadiusUser radiusUser = conversionService.convert(radiusUserDto, RadiusUser.class);
@@ -117,6 +121,10 @@ public class RadiusUserService {
         return conversionService.convert(radiusGroup, RadiusGroupDto.class);
     }
 
+    public boolean existsRadiusUsersGroup(String name) {
+        return radiusGroupRepo.exists(QRadiusGroup.radiusGroup.name.eq(name));
+    }
+
     public RadiusGroupDto updateRadiusUsersGroup(@NonNull RadiusGroupDto radiusGroupDto) {
         assert radiusGroupDto.getId() != null;
         RadiusGroup radiusGroup = conversionService.convert(radiusGroupDto, RadiusGroup.class);
@@ -177,12 +185,16 @@ public class RadiusUserService {
     public RadiusUserToGroupDto addRadiusUserToGroup(@NonNull RadiusUserToGroupDto radiusUserToGroupDto)
             throws DuplicityException {
         RadUserGroup radUserGroup = conversionService.convert(radiusUserToGroupDto, RadUserGroup.class);
-        if (radUserGroupRepo.exists(QRadUserGroup.radUserGroup.groupName.eq(radiusUserToGroupDto.getGroupName())
-                .and(QRadUserGroup.radUserGroup.username.eq(radiusUserToGroupDto.getUsername())))) {
+        if (isRadiusUserInGroup(radiusUserToGroupDto.getUsername(), radiusUserToGroupDto.getGroupName())) {
             throw new DuplicityException("User already in the group");
         }
         radUserGroup = radUserGroupRepo.save(radUserGroup);
         return conversionService.convert(radUserGroup, RadiusUserToGroupDto.class);
+    }
+
+    public boolean isRadiusUserInGroup(String username, String groupName) {
+        return radUserGroupRepo.exists(QRadUserGroup.radUserGroup.groupName.eq(groupName)
+                .and(QRadUserGroup.radUserGroup.username.eq(username)));
     }
 
     public void removeRadiusUserFromGroup(@NonNull RadiusUserToGroupDto radiusUserToGroupDto) {

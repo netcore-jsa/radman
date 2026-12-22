@@ -73,6 +73,14 @@ public class AttributeService {
         return conversionService.convert(attribute, AuthorizationAttributeDto.class);
     }
 
+    public boolean existsAuthenticationAttribute(String name) {
+        return checkAttributeRepo.exists(QRadCheckAttribute.radCheckAttribute.name.eq(name));
+    }
+
+    public boolean existsAuthorizationAttribute(String name) {
+        return replyAttributeRepo.exists(QRadReplyAttribute.radReplyAttribute.name.eq(name));
+    }
+
     public AuthenticationAttributeDto updateAuthenticationAttribute(@NotNull AuthenticationAttributeDto attributeDto) {
         RadCheckAttribute attribute = conversionService.convert(attributeDto, RadCheckAttribute.class);
         attribute = checkAttributeRepo.save(attribute);

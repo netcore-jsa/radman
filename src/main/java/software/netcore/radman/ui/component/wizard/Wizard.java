@@ -2,137 +2,141 @@ package software.netcore.radman.ui.component.wizard;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Hr;
-import com.vaadin.flow.component.html.Label;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NonNull;
-import lombok.Singular;
+import lombok.extern.slf4j.Slf4j;
+import software.netcore.radman.buisness.exception.DuplicityException;
+import software.netcore.radman.ui.component.ErrorMessage;
 
+import javax.validation.ConstraintViolation;
+import javax.validation.ConstraintViolationException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
- * @author daniel
+ * A dialog with several steps. The first step decides which ones follow. The input of all steps is kept while the
+ * wizard is open, and handed over in one piece at the end.
+ *
+ * @param <T> what the wizard creates
  * @since v. 1.0.3
  */
-public final class Wizard<T extends DataStorage> extends Dialog {
+@Slf4j
+public class Wizard<T> extends Dialog {
 
-    @Getter
-    @Builder
-    public static class Configuration<T extends DataStorage> {
+    @FunctionalInterface
+    public interface Finisher<T> {
 
-        @NonNull
-        private final String title;
-        private final String maxWidth;
-        @Singular
-        private final List<WizardStep<T>> steps;
+        void finish(T data) throws Exception;
 
     }
 
-    private final VerticalLayout contentHolder = new VerticalLayout();
-    private final Button next = new Button();
-    private final Button previous = new Button("Previous");
+    private final Supplier<T> emptyData;
+    private final Finisher<T> finisher;
+    private final List<WizardStep<T>> steps = new ArrayList<>();
+    private int position;
 
-    private final Configuration<T> configuration;
-    private final WizardFinalizer<T> wizardFinalizer;
-    private final T dataStorage;
-    private int position = 0;
+    private final H3 title = new H3();
+    private final Div content = new Div();
+    private final ErrorMessage error = new ErrorMessage();
+    private final HorizontalLayout controls = new HorizontalLayout();
 
-    public Wizard(@NonNull Configuration<T> configuration,
-                  @NonNull WizardFinalizer<T> wizardFinalizer,
-                  @NonNull T dataStorage) {
-        this.configuration = configuration;
-        this.wizardFinalizer = wizardFinalizer;
-        this.dataStorage = dataStorage;
+    protected Wizard(Supplier<T> emptyData, Finisher<T> finisher) {
+        this.emptyData = emptyData;
+        this.finisher = finisher;
 
-        if (!configuration.getSteps().isEmpty()) {
-            contentHolder.add(configuration.getSteps().get(0).getContent()); // displays first step
+        // a click beside the dialog would throw away the input of all steps
+        setCloseOnOutsideClick(false);
+        content.setWidth("600px");
+        content.getStyle().set("max-width", "100%");
+        controls.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        controls.setWidthFull();
+        add(title, content, error, new Hr(), controls);
+    }
+
+    protected void setFirstStep(WizardStep<T> step) {
+        steps.add(step);
+        content.add(step);
+        show(0);
+    }
+
+    /**
+     * Replaces all steps after the first one. Their input is lost.
+     */
+    protected void setFollowingSteps(List<WizardStep<T>> followingSteps) {
+        List<WizardStep<T>> oldSteps = steps.subList(1, steps.size());
+        oldSteps.stream().filter(this::wasShown).forEach(content::remove);
+        oldSteps.clear();
+        steps.addAll(followingSteps);
+    }
+
+    private void show(int newPosition) {
+        position = newPosition;
+        WizardStep<T> step = steps.get(position);
+        title.setText(step.getTitle());
+        // Steps that were shown once are only hidden. If they were removed, fields would lose their errors in the
+        // browser.
+        steps.forEach(other -> other.setVisible(other == step));
+        if (!wasShown(step)) {
+            content.add(step);
         }
-        add(contentHolder);
 
-        Button cancel = new Button("Cancel");
-        cancel.addClickListener(event -> setOpened(false));
-        previous.addClickListener(event -> handleTransitionToPrevious());
-        next.addClickListener(event -> handleTransitionToNext());
-
-        HorizontalLayout controls = new HorizontalLayout();
-        controls.add(cancel);
-        controls.add(previous);
-        controls.add(next);
-
-        FormLayout layout = new FormLayout();
-        layout.setMaxWidth(configuration.getMaxWidth() == null ? "500px" : configuration.getMaxWidth());
-        layout.add(new H3(configuration.getTitle()));
-        layout.add(contentHolder);
-        layout.add(new Hr());
-        layout.add(controls);
-        add(layout);
-
-        updateNextButton();
-        updatePreviousButton();
+        // New buttons for each step. If the server is slow and "Next" is pressed twice, the second click belongs to a
+        // button that is gone, and does not press the one of the step that follows.
+        Button previous = button("Previous", () -> show(position - 1));
+        previous.setEnabled(position > 0);
+        boolean last = position > 0 && position == steps.size() - 1;
+        controls.removeAll();
+        controls.add(button("Cancel", this::close), previous, button(last ? "Finish" : "Next", this::goForward));
     }
 
-    private void handleTransitionToNext() {
-        if (position + 1 < configuration.getSteps().size()) {
-            WizardStep<T> nextStepCandidate = configuration.getSteps().get(position + 1);
-            if (Objects.nonNull(nextStepCandidate)) {
-                if (nextStepCandidate.isValid()) {
+    private boolean wasShown(WizardStep<T> step) {
+        return step.getParent().isPresent();
+    }
 
-                    contentHolder.removeAll();
-                    contentHolder.add(nextStepCandidate.getContent());
-                    position++;
+    private Button button(String caption, Runnable action) {
+        return new Button(caption, event -> {
+            boolean secondOfDoubleClick = event.getClickCount() > 1;
+            if (isOpened() && !secondOfDoubleClick) {
+                error.clear();
+                action.run();
+            }
+        });
+    }
 
-                    updateNextButton();
-                    updatePreviousButton();
+    private void goForward() {
+        try {
+            // also the earlier steps, as a name can be taken in the meantime
+            for (int i = 0; i <= position; i++) {
+                if (!steps.get(i).isValid()) {
+                    if (i != position) {
+                        show(i);
+                    }
+                    return;
                 }
             }
-        } else {
-            try {
-                wizardFinalizer.finalizeWizard(dataStorage);
-                setOpened(false);
-            } catch (WizardFinalizeException e) {
-                contentHolder.removeAll();
-                contentHolder.add(new Label(e.getMessage()));
-
-                Button backToWizard = new Button("Back to wizard");
-                backToWizard.addClickListener(buttonClickEvent -> {
-                    contentHolder.removeAll();
-                    contentHolder.add(configuration.getSteps().get(position).getContent());
-                });
-                contentHolder.add(backToWizard);
+            T data = emptyData.get();
+            steps.subList(0, position + 1).forEach(step -> step.writeTo(data));
+            if (position < steps.size() - 1) {
+                steps.get(position + 1).onEnter(data);
+                show(position + 1);
+            } else {
+                finisher.finish(data);
+                close();
             }
+        } catch (DuplicityException e) {
+            error.show(e.getMessage());
+        } catch (ConstraintViolationException e) {
+            error.show(e.getConstraintViolations().stream().map(ConstraintViolation::getMessage).distinct()
+                    .collect(Collectors.joining(", ")));
+        } catch (Exception e) {
+            log.warn("Failed to continue or finish the wizard. Reason = '{}'", e.getMessage());
+            error.show("Ooops, something went wrong, try again please");
         }
-    }
-
-    private void handleTransitionToPrevious() {
-        if (position > 0) {
-            WizardStep<T> nextStepCandidate = configuration.getSteps().get(position - 1);
-            if (Objects.nonNull(nextStepCandidate)) {
-                contentHolder.removeAll();
-                contentHolder.add(nextStepCandidate.getContent());
-                position--;
-
-                updateNextButton();
-                updatePreviousButton();
-            }
-        }
-    }
-
-    private void updateNextButton() {
-        next.setText(isLastStep() ? "Finish" : "Next");
-    }
-
-    private void updatePreviousButton() {
-        previous.setEnabled(position != 0);
-    }
-
-    private boolean isLastStep() {
-        return configuration.getSteps().size() == position + 1;
     }
 
 }

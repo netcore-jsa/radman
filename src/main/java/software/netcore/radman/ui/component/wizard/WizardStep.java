@@ -1,18 +1,41 @@
 package software.netcore.radman.ui.component.wizard;
 
-import com.vaadin.flow.component.Component;
-import lombok.NonNull;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import lombok.Getter;
 
 /**
+ * One page of a {@link Wizard}. It collects data and saves nothing.
+ *
+ * @param <T> what the wizard creates
  * @since v. 1.0.3
- * @author daniel
  */
-public interface WizardStep<T extends DataStorage> {
+public abstract class WizardStep<T> extends VerticalLayout {
 
-    Component getContent();
+    @Getter
+    private final String title;
 
-    boolean isValid();
+    protected WizardStep(String title) {
+        this.title = title;
+        setPadding(false);
+        setSpacing(false);
+    }
 
-    void writeDataToStorage(@NonNull T dataStorage);
+    /**
+     * Called each time the user comes to this step with "Next".
+     *
+     * @param data input of all steps before this one
+     */
+    protected void onEnter(T data) {
+    }
+
+    /**
+     * Checks the input, and shows what is wrong with it.
+     */
+    protected abstract boolean isValid();
+
+    /**
+     * Adds the input to that of the steps before this one. Called only if all of them are valid.
+     */
+    protected abstract void writeTo(T data);
 
 }

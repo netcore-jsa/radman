@@ -67,6 +67,23 @@ public class NasService {
         return radHuntGroupRepo.existsByNasIpAddress(ipAddress);
     }
 
+    /**
+     * Whether the group has a record for the whole NAS. Records for single ports of it do not count.
+     */
+    public boolean existsNasGroupWithoutPort(String groupName, String ipAddress) {
+        QRadHuntGroup record = QRadHuntGroup.radHuntGroup;
+        return radHuntGroupRepo.exists(record.groupName.eq(groupName)
+                .and(record.nasIpAddress.eq(ipAddress))
+                .and(record.nasPortId.isNull().or(record.nasPortId.eq(""))));
+    }
+
+    /**
+     * Names of all NAS groups, each once and in alphabetical order. A group has a record for each of its NASes.
+     */
+    public List<String> getNasGroupNames() {
+        return radHuntGroupRepo.getGroupNames();
+    }
+
     public void deleteNas(@NonNull NasDto nasDto) {
         nasRepo.deleteById(nasDto.getId());
     }

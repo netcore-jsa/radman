@@ -187,6 +187,15 @@ class NasServiceTest extends IntegrationTest {
                 .containsExactly("a" + wildcard + "b");
     }
 
+    @Test
+    void groupNamesAreListedOnceAndInOrder() {
+        nasService.createNasGroup(nasGroup("switches", "10.0.0.3"));
+        nasService.createNasGroup(nasGroup("routers", "10.0.0.1"));
+        nasService.createNasGroup(nasGroup("routers", "10.0.0.2"));
+
+        assertThat(nasService.getNasGroupNames()).containsExactly("routers", "switches");
+    }
+
     private List<String> nasNames(Pageable pageable) {
         return nasService.pageNasRecords(null, pageable).map(NasDto::getNasName).getContent();
     }

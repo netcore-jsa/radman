@@ -2,8 +2,10 @@ package software.netcore.radman.ui.view.user_to_group;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Label;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -23,10 +25,12 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.Filter;
+import software.netcore.radman.ui.support.RowClickSelection;
 import software.netcore.radman.ui.view.user_to_group.widget.AddUserToGroupDialog;
 
-import java.util.Objects;
-import java.util.Optional;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /**
  * @since v. 1.0.0
@@ -63,6 +67,9 @@ public class UserToGroupView extends VerticalLayout {
         grid.setDataProvider(dataProvider);
         grid.setSortableColumns("username", "groupName");
         grid.setColumnReorderingAllowed(true);
+        // With lazily loaded rows Vaadin offers no "select all".
+        grid.setSelectionMode(Grid.SelectionMode.MULTI);
+        RowClickSelection.enable(grid);
         grid.setMinHeight("500px");
         grid.setHeight("100%");
 
@@ -76,10 +83,11 @@ public class UserToGroupView extends VerticalLayout {
         ConfirmationDialog deleteDialog = new ConfirmationDialog();
         deleteDialog.setTitle("Delete User to Group mapping");
         deleteDialog.setConfirmButtonCaption("Delete");
+        // What the dialog shows, so that exactly this is removed.
+        List<RadiusUserToGroupDto> toRemove = new ArrayList<>();
         deleteDialog.setConfirmListener(() -> {
-            Optional<RadiusUserToGroupDto> optional = grid.getSelectionModel().getFirstSelectedItem();
             try {
-                optional.ifPresent(userService::removeRadiusUserFromGroup);
+                userService.removeRadiusUsersFromGroups(toRemove);
                 grid.deselectAll();
                 grid.getDataProvider().refreshAll();
             } catch (Exception e) {
@@ -89,16 +97,23 @@ public class UserToGroupView extends VerticalLayout {
             }
             deleteDialog.setOpened(false);
         });
-        Button removeUserFromGroup = new Button("Remove user from group", event ->
-                grid.getSelectionModel().getFirstSelectedItem().ifPresent(mapping -> {
-                    deleteDialog.setDescription("Are you sure you want to remove '" + mapping.getUsername() +
-                            "' from the group '" + mapping.getGroupName() + "'?");
-                    deleteDialog.setOpened(true);
-                }));
+        Button removeUserFromGroup = new Button("Remove user from group", event -> {
+            toRemove.clear();
+            toRemove.addAll(grid.getSelectedItems());
+            if (toRemove.size() == 1) {
+                RadiusUserToGroupDto mapping = toRemove.get(0);
+                deleteDialog.setDescription("Are you sure you want to remove '" + mapping.getUsername() +
+                        "' from the group '" + mapping.getGroupName() + "'?");
+            } else {
+                deleteDialog.setContent(new Label("Are you sure you want to remove these " + toRemove.size() +
+                        " memberships?"), buildMembershipList(toRemove));
+            }
+            deleteDialog.setOpened(true);
+        });
         removeUserFromGroup.setEnabled(false);
 
-        grid.asSingleSelect().addValueChangeListener(event ->
-                removeUserFromGroup.setEnabled(Objects.nonNull(event.getValue()) && role == RoleDto.ADMIN));
+        grid.addSelectionListener(event -> removeUserFromGroup.setEnabled(
+                !event.getAllSelectedItems().isEmpty() && role == RoleDto.ADMIN));
 
         TextField search = new TextField(event -> {
             filter.setSearchText(event.getValue());
@@ -117,6 +132,22 @@ public class UserToGroupView extends VerticalLayout {
         horizontalLayout.add(search);
         add(horizontalLayout);
         add(grid);
+    }
+
+    private Div buildMembershipList(List<RadiusUserToGroupDto> mappings) {
+        Div list = new Div();
+        list.addClassName("memberships");
+        list.setWidth("100%");
+        list.getStyle().set("max-height", "30vh").set("overflow", "auto");
+        mappings.stream()
+                .sorted(Comparator.comparing(RadiusUserToGroupDto::getUsername)
+                        .thenComparing(RadiusUserToGroupDto::getGroupName))
+                .forEach(mapping -> {
+                    Div line = new Div();
+                    line.setText("'" + mapping.getUsername() + "' from the group '" + mapping.getGroupName() + "'");
+                    list.add(line);
+                });
+        return list;
     }
 
 }

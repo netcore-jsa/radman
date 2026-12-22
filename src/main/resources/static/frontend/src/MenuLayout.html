@@ -19,6 +19,7 @@
 <dom-module id="menu-layout">
     <template>
         <style>
+            /* The --radman-menu-* colors are the ones of the light theme, unless theme-head.html sets them */
             .main-layout {
                 width: 100%;
                 height: 100%;
@@ -44,8 +45,8 @@
                 top: 0;
                 width: 100%;
                 z-index: 100;
-                color: #e6e6e6;
-                background: #24292e;
+                color: var(--radman-menu-text, #e6e6e6);
+                background: var(--radman-menu-background, #24292e);
             }
 
             /* Hide Hamburger */
@@ -59,7 +60,7 @@
                 padding: 0;
                 line-height: 3em;
                 list-style-type: none;
-                background-color: #24292e;
+                background-color: var(--radman-menu-background, #24292e);
             }
 
             #page-nav ul li {
@@ -70,12 +71,12 @@
 
             #page-nav ul li .separator {
                 width: 10px;
-                border-right: 1px solid #616161;
+                border-right: 1px solid var(--radman-menu-separator, #616161);
                 height: 2.3em;
             }
 
             #page-nav ul li .category {
-                color: #9c9c9c;
+                color: var(--radman-menu-secondary-text, #9c9c9c);
                 font-size: 13pt;
                 font-weight: bold;
                 padding: 0 10px 0 10px;
@@ -103,7 +104,7 @@
             #page-nav ul li a:hover,
             #page-nav ul li .add:hover,
             #page-nav .logout:hover {
-                background-color: #333e48;
+                background-color: var(--radman-menu-highlight, #333e48);
             }
 
             #page-nav > .account-nav {
@@ -119,7 +120,7 @@
                 height: 39pt;
                 min-width: 0;
                 padding: 0 10px;
-                color: #e6e6e6;
+                color: var(--radman-menu-text, #e6e6e6);
                 border-radius: 0;
                 vertical-align: top;
                 background-color: transparent;
@@ -153,7 +154,7 @@
                 padding: 0;
                 border: 0;
                 vertical-align: top;
-                color: #9c9c9c;
+                color: var(--radman-menu-secondary-text, #9c9c9c);
                 background: transparent;
                 cursor: pointer;
                 transition: all 0.2s ease;
@@ -165,18 +166,18 @@
             }
 
             .theme-selector button:hover {
-                color: #e6e6e6;
-                background-color: #333e48;
+                color: var(--radman-menu-text, #e6e6e6);
+                background-color: var(--radman-menu-highlight, #333e48);
             }
 
             .theme-selector button[aria-pressed="true"] {
                 color: #fff;
-                background-color: #333e48;
-                box-shadow: inset 0 -3px 0 #66adff;
+                background-color: var(--radman-menu-highlight, #333e48);
+                box-shadow: inset 0 -3px 0 var(--radman-menu-accent, #66adff);
             }
 
             .theme-selector button:focus-visible {
-                outline: 2px solid #66adff;
+                outline: 2px solid var(--radman-menu-accent, #66adff);
                 outline-offset: -2px;
             }
 
@@ -201,7 +202,7 @@
                     font-size: 1.5em;
                     margin-left: 5px;
                     font-style: normal;
-                    background: #24292e;
+                    background: var(--radman-menu-background, #24292e);
                     display: inline-block;
                     -webkit-user-select: none;
                     -moz-user-select: none;

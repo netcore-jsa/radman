@@ -4,7 +4,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Tag;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.HtmlImport;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -101,7 +100,6 @@ public class MenuTemplate extends PolymerTemplate<MenuTemplate.MenuTemplateModel
                 wizard.open();
             }
         });
-        button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         button.addClassName("add");
         linksContainer.appendChild(ElementFactory.createListItem().appendChild(button.getElement()));
     }

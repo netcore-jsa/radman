@@ -19,6 +19,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class NavigationBrowserTest extends BrowserTest {
 
+    /** Background of the current menu entry and of the one under the mouse. */
+    private static final String HIGHLIGHTED = "rgb(51, 62, 72)";
+    private static final String TRANSPARENT = "rgba(0, 0, 0, 0)";
+
     @ParameterizedTest
     @EnumSource(Screen.class)
     void administratorReachesTheScreenFromTheMenu(Screen screen) {
@@ -104,6 +108,31 @@ class NavigationBrowserTest extends BrowserTest {
         assertThat(menuEntries()).startsWith("RadMan", "Users").doesNotContain("Add");
         assertThat(browser.<List<?>>js("return deepAll(document, '#page-nav-links vaadin-button')")).isEmpty();
         assertThat(browser.<Long>js("return deepAll(document, '#page-nav-links .separator').length")).isEqualTo(2);
+    }
+
+    @Test
+    void wizardButtonIsHighlightedUnderTheMouseLikeTheLinks() {
+        openAsAdmin(Screen.NAS);
+        String link = "return deepAll(document, '#page-nav-links a:not(.selected)')[0]";
+        String add = "return deepAll(document, '#page-nav-links vaadin-button')[0]";
+
+        browser.hover(link);
+        browser.eventually(() -> assertThat(background(link)).isEqualTo(HIGHLIGHTED));
+        browser.eventually(() -> assertThat(background(add)).isEqualTo(TRANSPARENT));
+
+        browser.hover(add);
+        browser.eventually(() -> assertThat(background(add)).isEqualTo(HIGHLIGHTED));
+        browser.eventually(() -> assertThat(background(link)).isEqualTo(TRANSPARENT));
+        assertThat(verticalExtent(add)).isEqualTo(verticalExtent(link));
+    }
+
+    private String background(String script) {
+        return browser.js("const find = () => { " + script + " }; return getComputedStyle(find()).backgroundColor");
+    }
+
+    private List<Number> verticalExtent(String script) {
+        return browser.js("const find = () => { " + script + " }; const box = find().getBoundingClientRect();"
+                + " return [box.top, box.bottom]");
     }
 
     /**

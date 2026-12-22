@@ -88,7 +88,8 @@
             }
 
             #page-nav ul li a.selected,
-            #page-nav ul li a:hover {
+            #page-nav ul li a:hover,
+            #page-nav ul li .add:hover {
                 background-color: #333e48;
             }
 
@@ -102,11 +103,23 @@
                 color: #e6e6e6;
             }
 
+            /* Looks like the links next to it */
             .add {
                 margin: 0;
+                height: 3em;
+                min-width: 0;
                 padding: 0 10px;
                 font-size: 13pt;
                 color: #e6e6e6;
+                border-radius: 0;
+                vertical-align: top;
+                background-color: transparent;
+                transition: background-color 0.2s ease;
+            }
+
+            /* The hover effect of the Vaadin theme */
+            .add::before {
+                display: none;
             }
 
             .account-nav > div {

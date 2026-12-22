@@ -2,6 +2,7 @@ package software.netcore.radman.browser;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import software.netcore.radman.browser.support.BrowserTest;
 import software.netcore.radman.browser.support.Screen;
@@ -24,8 +25,12 @@ class NavigationBrowserTest extends BrowserTest {
     /** Background of the current menu entry and of the one under the mouse. */
     private static final String HIGHLIGHTED = "rgb(51, 62, 72)";
     private static final String TRANSPARENT = "rgba(0, 0, 0, 0)";
+    /** The theme that is in use has the highlight, like the current screen. */
+    private static final String CHOSEN_THEME = "System theme";
     private static final String MENU_ENTRIES_THAT_CAN_BE_CLICKED =
-            "const entries = deepAll(document, '#page-nav-links a, #page-nav-links vaadin-button');";
+            "const entries = deepAll(document, '#page-nav-links a, #page-nav-links vaadin-button, .logout,"
+                    + " .theme-selector button');"
+                    + " const name = e => e.getAttribute('aria-label') || text(e);";
 
     @ParameterizedTest
     @EnumSource(Screen.class)
@@ -117,19 +122,42 @@ class NavigationBrowserTest extends BrowserTest {
     @Test
     void everyMenuEntryIsHighlightedUnderTheMouse() {
         openAsAdmin(Screen.NAS);
-        List<String> entries = browser.js(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.map(text)");
-        assertThat(entries).hasSize(Screen.values().length + 1).contains("Add");
+        List<String> entries = browser.js(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.map(name)");
+        // the screens, "Add", the three themes and "Logout"
+        assertThat(entries).hasSize(Screen.values().length + 5).contains("Add", "Logout", "Dark theme");
 
         browser.hover("return document.querySelector('h4')");
-        expectHighlighted(entries, Screen.NAS.menuLabel());
+        expectHighlighted(entries, Screen.NAS.menuLabel(), CHOSEN_THEME);
         for (String entry : entries) {
-            browser.hover(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.find(e => text(e) === arguments[0])", entry);
-            expectHighlighted(entries, Screen.NAS.menuLabel(), entry);
+            browser.hover(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.find(e => name(e) === arguments[0])", entry);
+            expectHighlighted(entries, Screen.NAS.menuLabel(), CHOSEN_THEME, entry);
         }
 
         Map<String, String> verticalExtents = menuEntryProperties(
                 "e.getBoundingClientRect().top + ' to ' + e.getBoundingClientRect().bottom");
         assertThat(new HashSet<>(verticalExtents.values())).as("top and bottom of %s", verticalExtents).hasSize(1);
+        Map<String, String> corners = menuEntryProperties("getComputedStyle(e).borderRadius");
+        assertThat(new HashSet<>(corners.values())).as("corners of %s", corners).containsExactly("0px");
+        Map<String, String> transitions = menuEntryProperties("parseFloat(getComputedStyle(e).transitionDuration)"
+                + " > 0 ? 'fades' : 'switches'");
+        assertThat(new HashSet<>(transitions.values())).as("change of %s", transitions).containsExactly("fades");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"admin,light", "admin,dark", "reader,light", "reader,dark"})
+    void logoutIsHighlightedUnderTheMouseLikeTheLinks(String user, String theme) {
+        open(Screen.NAS, user);
+        browser.click("return deepAll(document, '.theme-selector button')"
+                + ".find(b => b.getAttribute('aria-label') === arguments[0])",
+                "light".equals(theme) ? "Light theme" : "Dark theme");
+        String logout = "return deepAll(document, '.logout')[0]";
+        String background = "return getComputedStyle(deepAll(document, '.logout')[0]).backgroundColor";
+
+        browser.hover(logout);
+        browser.eventually(() -> assertThat(browser.<String>js(background)).isEqualTo(HIGHLIGHTED));
+        browser.hover("return document.querySelector('h4')");
+        browser.eventually(() -> assertThat(browser.<String>js(background)).isEqualTo(TRANSPARENT));
+        browser.js("localStorage.clear()");
     }
 
     /**
@@ -148,7 +176,7 @@ class NavigationBrowserTest extends BrowserTest {
      */
     private Map<String, String> menuEntryProperties(String expression) {
         return browser.js(MENU_ENTRIES_THAT_CAN_BE_CLICKED
-                + "return Object.fromEntries(entries.map(e => [text(e), " + expression + "]))");
+                + "return Object.fromEntries(entries.map(e => [name(e), " + expression + "]))");
     }
 
     /**

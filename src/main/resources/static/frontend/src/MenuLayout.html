@@ -101,27 +101,24 @@
 
             #page-nav ul li a.selected,
             #page-nav ul li a:hover,
-            #page-nav ul li .add:hover {
+            #page-nav ul li .add:hover,
+            #page-nav .logout:hover {
                 background-color: #333e48;
             }
 
             #page-nav > .account-nav {
                 float: right;
-                line-height: 3em;
+                /* The height of the links, which is 3 times their 13pt */
+                line-height: 39pt;
             }
 
+            /* The buttons look like the links */
+            .add,
             .logout {
-                margin-top: 0;
-                color: #e6e6e6;
-            }
-
-            /* Looks like the links next to it */
-            .add {
                 margin: 0;
-                height: 3em;
+                height: 39pt;
                 min-width: 0;
                 padding: 0 10px;
-                font-size: 13pt;
                 color: #e6e6e6;
                 border-radius: 0;
                 vertical-align: top;
@@ -129,8 +126,13 @@
                 transition: background-color 0.2s ease;
             }
 
+            .add {
+                font-size: 13pt;
+            }
+
             /* The hover effect of the Vaadin theme */
-            .add::before {
+            .add::before,
+            .logout::before {
                 display: none;
             }
 
@@ -139,9 +141,14 @@
                 white-space: nowrap;
             }
 
+            /* The padding of the button is enough */
+            .account-nav > .logout-item {
+                padding: 0;
+            }
+
             .theme-selector button {
                 width: 2.2em;
-                height: 3em;
+                height: 39pt;
                 margin: 0;
                 padding: 0;
                 border: 0;
@@ -258,8 +265,8 @@
                             <iron-icon icon="vaadin:desktop"></iron-icon>
                         </button>
                     </div>
-                    <div>
-                        <vaadin-button class="logout" theme="tertiary" on-click="logout">
+                    <div class="logout-item">
+                        <vaadin-button class="logout" on-click="logout">
                             <iron-icon icon="vaadin:sign-out" slot="prefix"></iron-icon>
                             Logout
                         </vaadin-button>

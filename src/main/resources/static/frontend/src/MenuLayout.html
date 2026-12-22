@@ -69,7 +69,8 @@
                 box-sizing: border-box;
             }
 
-            #page-nav ul li .separator {
+            #page-nav ul li .separator,
+            #page-nav .account-nav > .separator {
                 width: 10px;
                 border-right: 1px solid var(--radman-menu-separator, #616161);
                 height: 2.3em;
@@ -113,6 +114,17 @@
                 line-height: 39pt;
             }
 
+            /* The space around these separators comes from the padding of their neighbours */
+            #page-nav .account-nav > .separator {
+                width: 0;
+                align-self: center;
+            }
+
+            .account-nav > .version {
+                color: var(--radman-menu-secondary-text, #9c9c9c);
+                font-weight: normal;
+            }
+
             /* The buttons look like the links */
             .add,
             .logout {
@@ -143,42 +155,65 @@
             }
 
             /* The padding of the button is enough */
-            .account-nav > .logout-item {
+            #page-nav .account-nav > .logout-item {
                 padding: 0;
             }
 
-            .theme-selector button {
-                width: 2.2em;
+            .account-nav > .theme-selector {
+                display: flex;
+                align-items: center;
                 height: 39pt;
+            }
+
+            /* A segmented control: the chosen theme is a filled pill in a shared track */
+            .theme-options {
+                display: flex;
+                margin-left: 6px;
+                padding: 2px;
+                border: 1px solid var(--radman-menu-separator, #616161);
+                border-radius: 15px;
+            }
+
+            .theme-options button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 24px;
                 margin: 0;
                 padding: 0;
                 border: 0;
-                vertical-align: top;
+                border-radius: 12px;
                 color: var(--radman-menu-secondary-text, #9c9c9c);
                 background: transparent;
                 cursor: pointer;
-                transition: all 0.2s ease;
+                transition: background-color 0.2s ease, color 0.2s ease;
             }
 
-            .theme-selector iron-icon {
-                width: 18px;
-                height: 18px;
-            }
-
-            .theme-selector button:hover {
+            .theme-options button:hover {
                 color: var(--radman-menu-text, #e6e6e6);
                 background-color: var(--radman-menu-highlight, #333e48);
             }
 
-            .theme-selector button[aria-pressed="true"] {
-                color: #fff;
-                background-color: var(--radman-menu-highlight, #333e48);
-                box-shadow: inset 0 -3px 0 var(--radman-menu-accent, #66adff);
+            .theme-options button[aria-checked="true"] {
+                color: var(--radman-menu-background, #24292e);
+                background-color: var(--radman-menu-accent, #66adff);
             }
 
-            .theme-selector button:focus-visible {
-                outline: 2px solid var(--radman-menu-accent, #66adff);
-                outline-offset: -2px;
+            .theme-options button:focus-visible {
+                outline: 2px solid var(--radman-menu-text, #e6e6e6);
+                outline-offset: 1px;
+            }
+
+            /* Outlines of one weight, with room around them: an icon that touches the edge of its box is cut off there */
+            .theme-options svg {
+                width: 17px;
+                height: 17px;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
             }
 
             /* Makes room for the theme selector: with less space around them, the entries of an administrator stay on one line
@@ -187,9 +222,17 @@
                 #page-nav ul li a,
                 #page-nav ul li .category,
                 #page-nav ul li .add,
-                .account-nav > div {
+                .account-nav > div,
+                .account-nav .logout {
                     padding-left: 5px;
                     padding-right: 5px;
+                }
+            }
+
+            /* Where the right side of the menu needs two lines, a separator would be left at the end of one */
+            @media screen and (max-width: 480px) {
+                #page-nav .account-nav > .separator {
+                    display: none;
                 }
             }
 
@@ -248,28 +291,48 @@
         <div class="main-layout">
             <nav id="page-nav">
                 <vaadin-horizontal-layout class="account-nav">
-                    <div>
+                    <div class="version">
                         <vaadin-label>[[version]]</vaadin-label>
                     </div>
-                    <div class="theme-selector" role="group" aria-labelledby="theme-label">
+                    <span class="separator"></span>
+                    <div class="theme-selector">
                         <span id="theme-label">Theme</span>
-                        <button type="button" title="Dark theme" aria-label="Dark theme" on-click="_chooseDark"
-                                aria-pressed$="[[_isChosen(themeChoice, 'dark')]]">
-                            <iron-icon icon="vaadin:moon-o"></iron-icon>
-                        </button>
-                        <button type="button" title="Light theme" aria-label="Light theme" on-click="_chooseLight"
-                                aria-pressed$="[[_isChosen(themeChoice, 'light')]]">
-                            <iron-icon icon="vaadin:sun-o"></iron-icon>
-                        </button>
-                        <button type="button" title="System theme" aria-label="System theme" on-click="_chooseSystem"
-                                aria-pressed$="[[_isChosen(themeChoice, 'system')]]">
-                            <iron-icon icon="vaadin:desktop"></iron-icon>
-                        </button>
+                        <div class="theme-options" role="radiogroup" aria-labelledby="theme-label"
+                             on-keydown="_chooseByKey">
+                            <button type="button" role="radio" title="Dark theme" aria-label="Dark theme"
+                                    data-theme="dark" on-click="_chooseClicked"
+                                    aria-checked$="[[_isChosen(themeChoice, 'dark')]]"
+                                    tabindex$="[[_tabIndex(themeChoice, 'dark')]]">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M20.5 14.5A9 9 0 1 1 9.5 3.5a7.8 7.8 0 0 0 11 11z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" role="radio" title="Light theme" aria-label="Light theme"
+                                    data-theme="light" on-click="_chooseClicked"
+                                    aria-checked$="[[_isChosen(themeChoice, 'light')]]"
+                                    tabindex$="[[_tabIndex(themeChoice, 'light')]]">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <circle cx="12" cy="12" r="4.5"></circle>
+                                    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4
+                                             M17.3 6.7l1.4-1.4"></path>
+                                </svg>
+                            </button>
+                            <button type="button" role="radio" title="System theme" aria-label="System theme"
+                                    data-theme="system" on-click="_chooseClicked"
+                                    aria-checked$="[[_isChosen(themeChoice, 'system')]]"
+                                    tabindex$="[[_tabIndex(themeChoice, 'system')]]">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <rect x="3" y="4" width="18" height="12.5" rx="2"></rect>
+                                    <path d="M12 16.5V20M8 20h8"></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
+                    <span class="separator"></span>
                     <div class="logout-item">
                         <vaadin-button class="logout" on-click="logout">
-                            <iron-icon icon="vaadin:sign-out" slot="prefix"></iron-icon>
                             Logout
+                            <iron-icon icon="vaadin:sign-out" slot="suffix"></iron-icon>
                         </vaadin-button>
                     </div>
                 </vaadin-horizontal-layout>
@@ -303,21 +366,30 @@
                 };
             }
 
-            _chooseDark() {
-                this._choose('dark');
+            _chooseClicked(event) {
+                this._choose(event.currentTarget.getAttribute('data-theme'));
             }
 
-            _chooseLight() {
-                this._choose('light');
-            }
-
-            _chooseSystem() {
-                this._choose('system');
+            // The keys of a radio group: the arrows choose the neighbouring theme
+            _chooseByKey(event) {
+                const step = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[event.key];
+                if (!step || event.altKey || event.ctrlKey || event.metaKey) {
+                    return;
+                }
+                event.preventDefault();
+                const radios = Array.from(event.currentTarget.querySelectorAll('[role="radio"]'));
+                const next = radios[(radios.indexOf(event.target) + step + radios.length) % radios.length];
+                next.focus();
+                this._choose(next.getAttribute('data-theme'));
             }
 
             _choose(theme) {
                 window.radmanTheme.set(theme);
                 this.themeChoice = theme;
+            }
+
+            _tabIndex(themeChoice, theme) {
+                return themeChoice === theme ? '0' : '-1';
             }
 
             _isChosen(themeChoice, theme) {

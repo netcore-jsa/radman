@@ -51,7 +51,7 @@ class ThemeBrowserTest extends BrowserTest {
         open(Screen.NAS, user);
 
         assertThat(browser.<List<String>>js(SELECTOR + "return themes.map(b => b.getAttribute('aria-label')"
-                + " + '/' + b.title + '/' + b.getAttribute('aria-pressed'))")).containsExactly(
+                + " + '/' + b.title + '/' + b.getAttribute('aria-checked'))")).containsExactly(
                 "Dark theme/Dark theme/false", "Light theme/Light theme/false", "System theme/System theme/true");
         assertThat(browser.<Boolean>js(SELECTOR + "const boxes = [menu.querySelector('vaadin-label'),"
                 + " menu.querySelector('#theme-label'), ...themes, menu.querySelector('.logout')]"
@@ -67,11 +67,11 @@ class ThemeBrowserTest extends BrowserTest {
 
         choose("Dark");
         expectTheme(DARK);
-        assertThat(pressed()).containsExactly("Dark theme");
+        assertThat(chosen()).containsExactly("Dark theme");
 
         choose("Light");
         expectTheme(LIGHT);
-        assertThat(pressed()).containsExactly("Light theme");
+        assertThat(chosen()).containsExactly("Light theme");
 
         assertThat(browser.<Boolean>js("return window.notReloaded")).isTrue();
     }
@@ -117,14 +117,14 @@ class ThemeBrowserTest extends BrowserTest {
 
         browser.open(url(Screen.USERS.route()));
         expectTheme(expected);
-        assertThat(pressed()).containsExactly(theme + " theme");
+        assertThat(chosen()).containsExactly(theme + " theme");
 
         openAsVisitor("login");
         expectTheme(expected);
 
         openAsAdmin(Screen.NAS);
         expectTheme(expected);
-        assertThat(pressed()).containsExactly(theme + " theme");
+        assertThat(chosen()).containsExactly(theme + " theme");
     }
 
     @Test
@@ -138,7 +138,7 @@ class ThemeBrowserTest extends BrowserTest {
         browser.settle();
         expectTheme(DARK);
         logInThroughTheForm();
-        assertThat(pressed()).containsExactly("Dark theme");
+        assertThat(chosen()).containsExactly("Dark theme");
 
         browser.js("window.tab = window.open(location.href)");
         browser.eventually(() -> assertThat(browser.<String>js("return window.tab.document.documentElement"
@@ -155,7 +155,7 @@ class ThemeBrowserTest extends BrowserTest {
         browser.open(url(Screen.NAS.route()));
 
         expectTheme(DARK);
-        assertThat(pressed()).containsExactly("System theme");
+        assertThat(chosen()).containsExactly("System theme");
     }
 
     @Test
@@ -168,7 +168,7 @@ class ThemeBrowserTest extends BrowserTest {
         choose("Dark");
 
         expectTheme(DARK);
-        assertThat(pressed()).containsExactly("Dark theme");
+        assertThat(chosen()).containsExactly("Dark theme");
     }
 
     @Test
@@ -233,6 +233,108 @@ class ThemeBrowserTest extends BrowserTest {
     }
 
     @Test
+    void themesAreARadioGroupWithExactlyOneChoice() {
+        openAsAdmin(Screen.NAS);
+        assertThat(browser.<String>js(SELECTOR + "const group = menu.querySelector('[role=radiogroup]');"
+                + " return text(menu.getElementById(group.getAttribute('aria-labelledby')))")).isEqualTo("Theme");
+        assertThat(browser.<Boolean>js(SELECTOR + "return themes.every(b => b.getAttribute('role') === 'radio'"
+                + " && b.closest('[role=radiogroup]') && !b.hasAttribute('aria-pressed'))")).isTrue();
+
+        for (String theme : new String[]{"Dark", "Light", "System"}) {
+            choose(theme);
+
+            assertThat(chosen()).containsExactly(theme + " theme");
+            assertThat(reachableWithTab()).containsExactly(theme + " theme");
+        }
+    }
+
+    @Test
+    void segmentsAreEqualAndCentredLikeLogout() {
+        openAsAdmin(Screen.NAS);
+
+        assertThat(browser.<Boolean>js(SELECTOR + "const boxes = themes.map(b => b.getBoundingClientRect());"
+                + " const logout = menu.querySelector('.logout').getBoundingClientRect();"
+                + " return boxes.every(b => b.width === boxes[0].width && b.height === boxes[0].height"
+                + " && b.top === boxes[0].top"
+                + " && Math.abs((b.top + b.bottom) - (logout.top + logout.bottom)) < 2)")).isTrue();
+    }
+
+    @Test
+    void arrowKeysChooseAndFocusTheNeighbouringTheme() {
+        openAsAdmin(Screen.NAS);
+        choose("Dark");
+
+        press("Dark", Keys.ARROW_RIGHT);
+        expectChosenAndFocused("Light theme");
+        expectTheme(LIGHT);
+        press("Light", Keys.ARROW_DOWN);
+        expectChosenAndFocused("System theme");
+        press("System", Keys.ARROW_RIGHT);
+        expectChosenAndFocused("Dark theme");
+        expectTheme(DARK);
+        press("Dark", Keys.ARROW_LEFT);
+        expectChosenAndFocused("System theme");
+        press("System", Keys.ARROW_UP);
+        expectChosenAndFocused("Light theme");
+        assertThat(reachableWithTab()).containsExactly("Light theme");
+    }
+
+    /** An outline that touches the edge of its box is cut off there, which showed at the bottom of the moon. */
+    @Test
+    void themeIconsLieInsideTheirBoxes() {
+        openAsAdmin(Screen.NAS);
+
+        assertThat(browser.<List<Boolean>>js(SELECTOR + "return themes.map(b => {"
+                + " const svg = b.querySelector('svg'); if (!svg) { return false; }"
+                + " const box = svg.viewBox.baseVal;"
+                + " const stroke = parseFloat(getComputedStyle(svg).strokeWidth) / 2;"
+                + " return [...svg.children].every(e => { const d = e.getBBox();"
+                + "   return d.x - stroke > box.x && d.y - stroke > box.y"
+                + "     && d.x + d.width + stroke < box.x + box.width"
+                + "     && d.y + d.height + stroke < box.y + box.height; }); })"))
+                .containsExactly(true, true, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {ADMIN, READER})
+    void separatorsLikeThoseOfTheMenuStandAroundTheThemeSelector(String user) {
+        open(Screen.NAS, user);
+
+        assertThat(browser.<List<String>>js(SELECTOR + "return [...menu.querySelector('.account-nav').children]"
+                + ".map(e => e.className)"))
+                .containsExactly("version", "separator", "theme-selector", "separator", "logout-item");
+        String look = "const look = e => { const s = getComputedStyle(e), b = e.getBoundingClientRect();"
+                + " return [s.borderRightStyle, s.borderRightWidth, s.borderRightColor, b.height, b.top].join(); }; ";
+        String ofTheMenu = browser.js(look + "return look(deepAll(document, '#page-nav-links .separator').pop())");
+        assertThat(browser.<List<String>>js(look + SELECTOR
+                + "return [...menu.querySelectorAll('.account-nav > .separator')].map(look)"))
+                .containsExactly(ofTheMenu, ofTheMenu);
+    }
+
+    @Test
+    void iconOfLogoutFollowsItsText() {
+        openAsAdmin(Screen.NAS);
+
+        assertThat(browser.<Boolean>js(SELECTOR + "const logout = menu.querySelector('.logout');"
+                + " const words = [...logout.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());"
+                + " const range = document.createRange(); range.selectNodeContents(words);"
+                + " const icon = logout.querySelector('iron-icon').getBoundingClientRect();"
+                + " return icon.width > 0 && icon.left >= range.getBoundingClientRect().right")).isTrue();
+    }
+
+    @Test
+    void versionHasTheColorOfTheCategoriesButNotTheirWeight() {
+        openAsAdmin(Screen.NAS);
+        String category = "const category = getComputedStyle(deepAll(document, '#page-nav-links .category')[0]); ";
+        String version = "const version = getComputedStyle(menu.querySelector('vaadin-label')); ";
+
+        assertThat(browser.<String>js(SELECTOR + version + "return version.color"))
+                .isEqualTo(browser.<String>js(category + "return category.color"));
+        assertThat(browser.<String>js(SELECTOR + version + "return version.fontWeight")).isEqualTo("400");
+        assertThat(browser.<String>js(category + "return category.fontWeight")).isEqualTo("700");
+    }
+
+    @Test
     void menuOfAnAdministratorStaysOnOneLineAt1600Pixels() {
         openAsAdmin(Screen.NAS);
 
@@ -272,7 +374,7 @@ class ThemeBrowserTest extends BrowserTest {
         expectSelectorInOneRow();
     }
 
-    /** Version, label, the three buttons and Logout next to each other, all on the screen. */
+    /** Version, label, the three choices and Logout next to each other, all on the screen. */
     private void expectSelectorInOneRow() {
         assertThat(browser.<Boolean>js(SELECTOR + "const boxes = [menu.querySelector('vaadin-label'),"
                 + " menu.querySelector('#theme-label'), ...themes, menu.querySelector('.logout')]"
@@ -291,9 +393,26 @@ class ThemeBrowserTest extends BrowserTest {
         browser.click(THEME_BUTTON, theme + " theme");
     }
 
-    private List<String> pressed() {
-        return browser.js(SELECTOR + "return themes.filter(b => b.getAttribute('aria-pressed') === 'true')"
+    private List<String> chosen() {
+        return browser.js(SELECTOR + "return themes.filter(b => b.getAttribute('aria-checked') === 'true')"
                 + ".map(b => b.getAttribute('aria-label'))");
+    }
+
+    private List<String> reachableWithTab() {
+        return browser.js(SELECTOR + "return themes.filter(b => b.tabIndex === 0)"
+                + ".map(b => b.getAttribute('aria-label'))");
+    }
+
+    private void press(String theme, Keys key) {
+        browser.type(THEME_BUTTON, key, theme + " theme");
+    }
+
+    private void expectChosenAndFocused(String theme) {
+        browser.eventually(() -> {
+            assertThat(chosen()).containsExactly(theme);
+            assertThat(browser.<String>js(SELECTOR + "return menu.activeElement.getAttribute('aria-label')"))
+                    .isEqualTo(theme);
+        });
     }
 
     private void expectTheme(String background) {

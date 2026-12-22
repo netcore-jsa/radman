@@ -25,8 +25,9 @@ class NavigationBrowserTest extends BrowserTest {
     /** Background of the current menu entry and of the one under the mouse. */
     private static final String HIGHLIGHTED = "rgb(51, 62, 72)";
     private static final String TRANSPARENT = "rgba(0, 0, 0, 0)";
-    /** The theme that is in use has the highlight, like the current screen. */
+    /** The theme that is in use is filled with the accent color. */
     private static final String CHOSEN_THEME = "System theme";
+    private static final String ACCENT = "rgb(102, 173, 255)";
     private static final String MENU_ENTRIES_THAT_CAN_BE_CLICKED =
             "const entries = deepAll(document, '#page-nav-links a, #page-nav-links vaadin-button, .logout,"
                     + " .theme-selector button');"
@@ -127,16 +128,19 @@ class NavigationBrowserTest extends BrowserTest {
         assertThat(entries).hasSize(Screen.values().length + 5).contains("Add", "Logout", "Dark theme");
 
         browser.hover("return document.querySelector('h4')");
-        expectHighlighted(entries, Screen.NAS.menuLabel(), CHOSEN_THEME);
+        expectHighlighted(entries, Screen.NAS.menuLabel());
         for (String entry : entries) {
             browser.hover(MENU_ENTRIES_THAT_CAN_BE_CLICKED + "return entries.find(e => name(e) === arguments[0])", entry);
-            expectHighlighted(entries, Screen.NAS.menuLabel(), CHOSEN_THEME, entry);
+            expectHighlighted(entries, Screen.NAS.menuLabel(), entry);
         }
 
         Map<String, String> verticalExtents = menuEntryProperties(
                 "e.getBoundingClientRect().top + ' to ' + e.getBoundingClientRect().bottom");
+        // the themes are segments of one control, which is smaller than the links
+        verticalExtents.keySet().removeIf(name -> name.endsWith(" theme"));
         assertThat(new HashSet<>(verticalExtents.values())).as("top and bottom of %s", verticalExtents).hasSize(1);
         Map<String, String> corners = menuEntryProperties("getComputedStyle(e).borderRadius");
+        corners.keySet().removeIf(name -> name.endsWith(" theme"));
         assertThat(new HashSet<>(corners.values())).as("corners of %s", corners).containsExactly("0px");
         Map<String, String> transitions = menuEntryProperties("parseFloat(getComputedStyle(e).transitionDuration)"
                 + " > 0 ? 'fades' : 'switches'");
@@ -161,11 +165,12 @@ class NavigationBrowserTest extends BrowserTest {
     }
 
     /**
-     * Waits until exactly the given entries have the highlight, and all others none.
+     * Waits until exactly the given entries have the highlight, the chosen theme its fill, and all others nothing.
      */
     private void expectHighlighted(List<String> entries, String... highlighted) {
         Map<String, String> expected = entries.stream().collect(Collectors.toMap(entry -> entry,
                 entry -> Arrays.asList(highlighted).contains(entry) ? HIGHLIGHTED : TRANSPARENT));
+        expected.put(CHOSEN_THEME, ACCENT);
         browser.eventually(() -> assertThat(menuEntryProperties("getComputedStyle(e).backgroundColor"))
                 .isEqualTo(expected));
     }

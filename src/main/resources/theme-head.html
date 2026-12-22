@@ -1,0 +1,66 @@
+<!--
+  Put into the head of every page by ThemeInitializer, so that the theme is set before the first paint.
+  The theme selector is in MenuLayout.html. The script has to run in every browser that Vaadin supports: ES5 only.
+-->
+<style>
+    /* The dark palette of Lumo applies to [theme~="dark"]. These rules add to it. */
+    html[theme~="dark"] {
+        color-scheme: dark;
+        color: hsla(214, 96%, 96%, 0.9);
+        background-color: hsl(214, 35%, 21%);
+
+        /* WCAG AA: white on the primary and error colors of Lumo is below 4.5 : 1, and so is its error text */
+        --lumo-primary-color: hsl(214, 90%, 47%);
+        --lumo-error-text-color: hsl(3, 100%, 72%);
+
+        --radman-login-error-background: hsl(3, 70%, 45%);
+        --radman-placeholder-opacity: 0.8;
+    }
+
+    /* Flow styles these two itself, in white */
+    html[theme~="dark"] .v-reconnect-dialog,
+    html[theme~="dark"] .v-system-error {
+        color: var(--lumo-body-text-color);
+        background-color: var(--lumo-base-color);
+    }
+</style>
+<script>
+    (function () {
+        var KEY = 'radman.theme';
+        var systemIsDark = window.matchMedia('(prefers-color-scheme: dark)');
+        var choice = 'system';
+        try {
+            var stored = window.localStorage.getItem(KEY);
+            if (stored === 'dark' || stored === 'light') {
+                choice = stored;
+            }
+        } catch (e) {
+            // Storage is blocked
+        }
+
+        function apply() {
+            if (choice === 'dark' || choice === 'system' && systemIsDark.matches) {
+                document.documentElement.setAttribute('theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('theme');
+            }
+        }
+
+        window.radmanTheme = {
+            get: function () {
+                return choice;
+            },
+            set: function (theme) {
+                choice = theme;
+                try {
+                    window.localStorage.setItem(KEY, theme);
+                } catch (e) {
+                    // The choice lasts until the page is left
+                }
+                apply();
+            }
+        };
+        systemIsDark.addListener(apply);
+        apply();
+    }());
+</script>

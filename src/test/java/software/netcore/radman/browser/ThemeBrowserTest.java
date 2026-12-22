@@ -1,0 +1,329 @@
+package software.netcore.radman.browser;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.openqa.selenium.Keys;
+import software.netcore.radman.browser.support.BrowserTest;
+import software.netcore.radman.browser.support.Dialog;
+import software.netcore.radman.browser.support.Screen;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The theme selector in the menu and the dark theme.
+ */
+class ThemeBrowserTest extends BrowserTest {
+
+    /** Page background of the dark and of the light theme. */
+    private static final String DARK = "rgb(35, 51, 72)";
+    private static final String LIGHT = "rgb(255, 255, 255)";
+
+    private static final String SELECTOR = "const menu = document.querySelector('menu-layout').shadowRoot; "
+            + "const themes = [...menu.querySelectorAll('.theme-selector button')]; ";
+    private static final String THEME_BUTTON = SELECTOR
+            + "return themes.find(b => b.getAttribute('aria-label') === arguments[0])";
+
+    private final List<Object> scripts = new ArrayList<>();
+
+    @AfterEach
+    void restoreTheBrowser() {
+        emulateSystemTheme("");
+        scripts.forEach(id -> browser.devTools("Page.removeScriptToEvaluateOnNewDocument",
+                Collections.singletonMap("identifier", id)));
+        // A new page, on which the storage is not blocked any more
+        browser.switchSession(url("robots.txt"), null);
+        browser.js("localStorage.clear()");
+        browser.resize(1600, 1200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {ADMIN, READER})
+    void selectorStandsBetweenVersionAndLogout(String user) {
+        open(Screen.NAS, user);
+
+        assertThat(browser.<List<String>>js(SELECTOR + "return themes.map(b => b.getAttribute('aria-label')"
+                + " + '/' + b.title + '/' + b.getAttribute('aria-pressed'))")).containsExactly(
+                "Dark theme/Dark theme/false", "Light theme/Light theme/false", "System theme/System theme/true");
+        assertThat(browser.<Boolean>js(SELECTOR + "const boxes = [menu.querySelector('vaadin-label'),"
+                + " menu.querySelector('#theme-label'), ...themes, menu.querySelector('.logout')]"
+                + ".map(e => e.getBoundingClientRect());"
+                + " return boxes.every((b, i) => b.width > 0 && (i === 0 || b.left >= boxes[i - 1].right))")).isTrue();
+        assertThat(browser.<String>js(SELECTOR + "return text(menu.querySelector('#theme-label'))")).isEqualTo("Theme");
+    }
+
+    @Test
+    void chosenThemeIsAppliedWithoutReloading() {
+        openAsAdmin(Screen.NAS);
+        browser.js("window.notReloaded = true");
+
+        choose("Dark");
+        expectTheme(DARK);
+        assertThat(pressed()).containsExactly("Dark theme");
+
+        choose("Light");
+        expectTheme(LIGHT);
+        assertThat(pressed()).containsExactly("Light theme");
+
+        assertThat(browser.<Boolean>js("return window.notReloaded")).isTrue();
+    }
+
+    @Test
+    void systemThemeFollowsTheOperatingSystemAtOnce() {
+        openAsAdmin(Screen.NAS);
+        expectTheme(LIGHT);
+
+        emulateSystemTheme("dark");
+        expectTheme(DARK);
+
+        emulateSystemTheme("light");
+        expectTheme(LIGHT);
+    }
+
+    @Test
+    void darkAndLightOverrideTheOperatingSystem() {
+        emulateSystemTheme("dark");
+        openAsAdmin(Screen.NAS);
+        expectTheme(DARK);
+
+        choose("Light");
+        expectTheme(LIGHT);
+        emulateSystemTheme("light");
+        choose("Dark");
+        expectTheme(DARK);
+        emulateSystemTheme("dark");
+        emulateSystemTheme("light");
+        expectTheme(DARK);
+
+        choose("System");
+        expectTheme(LIGHT);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Dark,light", "Light,dark"})
+    void choiceSurvivesReloadLogoutAndAppliesToTheLoginPage(String theme, String system) {
+        String expected = "Dark".equals(theme) ? DARK : LIGHT;
+        emulateSystemTheme(system);
+        openAsAdmin(Screen.NAS);
+        choose(theme);
+
+        browser.open(url(Screen.USERS.route()));
+        expectTheme(expected);
+        assertThat(pressed()).containsExactly(theme + " theme");
+
+        openAsVisitor("login");
+        expectTheme(expected);
+
+        openAsAdmin(Screen.NAS);
+        expectTheme(expected);
+        assertThat(pressed()).containsExactly(theme + " theme");
+    }
+
+    @Test
+    void choiceAppliesInANewTabAndAfterLogout() {
+        openAsVisitor(Screen.NAS.route());
+        logInThroughTheForm();
+        choose("Dark");
+
+        browser.click("return button(document.querySelector('menu-layout').shadowRoot, 'Logout')");
+        browser.eventually(() -> assertThat(browser.url()).contains("/login"));
+        browser.settle();
+        expectTheme(DARK);
+        logInThroughTheForm();
+        assertThat(pressed()).containsExactly("Dark theme");
+
+        browser.js("window.tab = window.open(location.href)");
+        browser.eventually(() -> assertThat(browser.<String>js("return window.tab.document.documentElement"
+                + ".getAttribute('theme')")).isEqualTo("dark"));
+        browser.js("window.tab.close()");
+    }
+
+    @Test
+    void unknownStoredValueMeansSystem() {
+        emulateSystemTheme("dark");
+        openAsAdmin(Screen.NAS);
+        browser.js("localStorage.setItem('radman.theme', 'purple')");
+
+        browser.open(url(Screen.NAS.route()));
+
+        expectTheme(DARK);
+        assertThat(pressed()).containsExactly("System theme");
+    }
+
+    @Test
+    void blockedStorageDoesNotBreakThePage() {
+        onEveryPage("Object.defineProperty(window, 'localStorage',"
+                + " {get: () => { throw new DOMException('blocked', 'SecurityError'); }});");
+        openAsAdmin(Screen.NAS);
+        expectTheme(LIGHT);
+
+        choose("Dark");
+
+        expectTheme(DARK);
+        assertThat(pressed()).containsExactly("Dark theme");
+    }
+
+    @Test
+    void themeIsSetBeforeTheApplicationStarts() {
+        openAsAdmin(Screen.NAS);
+        choose("Dark");
+        onEveryPage("new MutationObserver((changes, observer) => {"
+                + "  if (document.body) {"
+                + "    observer.disconnect();"
+                + "    window.themeBeforeBody = document.documentElement.getAttribute('theme');"
+                + "  }"
+                + "}).observe(document, {childList: true, subtree: true});");
+
+        for (String route : new String[]{Screen.USERS.route(), "login"}) {
+            if ("login".equals(route)) {
+                openAsVisitor(route);
+            } else {
+                browser.open(url(route));
+            }
+            assertThat(browser.<String>js("return window.themeBeforeBody")).as(route).isEqualTo("dark");
+        }
+    }
+
+    @Test
+    void dialogsAndDropDownsAreDark() {
+        openAsAdmin(Screen.SYSTEM_USERS);
+        choose("Dark");
+
+        section().click("Create");
+        Dialog create = dialog("New system user");
+        assertThat(background("return document.querySelector('vaadin-dialog-overlay').shadowRoot"
+                + ".querySelector('[part=overlay]')")).isEqualTo(DARK);
+
+        browser.click("return field(dialog('New system user'), 'Role').shadowRoot"
+                + ".querySelector('vaadin-text-field').shadowRoot.querySelector('[part=toggle-button], [part=input-field]')");
+        browser.eventually(() -> assertThat(background("const o = deepAll(document, 'vaadin-combo-box-overlay')"
+                + ".find(e => e.opened); return o && o.shadowRoot.querySelector('[part=overlay]')")).isEqualTo(DARK));
+        assertThat(create.isOpen()).isTrue();
+    }
+
+    /** Lumo draws a placeholder at half opacity, which is below 4.5 : 1 on a dark field. */
+    @Test
+    void placeholderIsReadableInTheDarkTheme() {
+        openAsAdmin(Screen.NAS);
+        String opacity = "return getComputedStyle(deepAll(document, 'vaadin-text-field')"
+                + ".find(f => f.placeholder === 'Search...').inputElement, '::placeholder').opacity";
+        assertThat(browser.<String>js(opacity)).isEqualTo("0.5");
+
+        choose("Dark");
+
+        browser.eventually(() -> assertThat(browser.<String>js(opacity)).isEqualTo("0.8"));
+    }
+
+    @Test
+    void selectorWorksWithTheKeyboard() {
+        openAsAdmin(Screen.NAS);
+
+        browser.type(THEME_BUTTON, Keys.SPACE, "Dark theme");
+        expectTheme(DARK);
+        browser.type(THEME_BUTTON, Keys.ENTER, "Light theme");
+        expectTheme(LIGHT);
+    }
+
+    @Test
+    void menuOfAnAdministratorStaysOnOneLineAt1600Pixels() {
+        openAsAdmin(Screen.NAS);
+
+        expectSelectorInOneRow();
+        assertThat(menuHeight()).isLessThan(60);
+    }
+
+    /** The menu entries of an administrator alone are wider than 1280 pixels, so the menu has two lines there. */
+    @Test
+    void menuWithAllEntriesAndTheSelectorFitsAt1280Pixels() {
+        browser.resize(1280, 900);
+        openAsAdmin(Screen.NAS);
+
+        expectSelectorInOneRow();
+        assertThat(menuHeight()).isLessThan(120);
+        assertThat(browser.<Boolean>js(SELECTOR + "const right = menu.querySelector('.account-nav')"
+                + ".getBoundingClientRect();"
+                + " return deepAll(document, '#page-nav-links > li').map(li => li.getBoundingClientRect())"
+                + ".every(b => b.right <= right.left || b.top >= right.bottom || b.width === 0)")).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"768", "500"})
+    void selectorFitsOnNarrowScreens(int width) {
+        browser.resize(width, 900);
+        openAsAdmin(Screen.NAS);
+
+        expectSelectorInOneRow();
+        assertThat(menuHeight()).isLessThan(60);
+    }
+
+    /** The menu must not depend on what the page below it happens to load. */
+    @Test
+    void selectorStaysInOneRowOnAPageWithoutOtherComponents() {
+        open(Screen.SYSTEM_USERS, READER);
+
+        expectSelectorInOneRow();
+    }
+
+    /** Version, label, the three buttons and Logout next to each other, all on the screen. */
+    private void expectSelectorInOneRow() {
+        assertThat(browser.<Boolean>js(SELECTOR + "const boxes = [menu.querySelector('vaadin-label'),"
+                + " menu.querySelector('#theme-label'), ...themes, menu.querySelector('.logout')]"
+                + ".map(e => e.getBoundingClientRect());"
+                + " return boxes.every((b, i) => b.width > 0 && b.left >= 0"
+                + " && b.right <= document.documentElement.clientWidth && b.top < boxes[0].bottom"
+                + " && b.bottom > boxes[0].top && (i === 0 || b.left >= boxes[i - 1].right))")).isTrue();
+    }
+
+    private long menuHeight() {
+        return browser.<Long>js("return document.querySelector('menu-layout').shadowRoot"
+                + ".querySelector('#page-nav').offsetHeight");
+    }
+
+    private void choose(String theme) {
+        browser.click(THEME_BUTTON, theme + " theme");
+    }
+
+    private List<String> pressed() {
+        return browser.js(SELECTOR + "return themes.filter(b => b.getAttribute('aria-pressed') === 'true')"
+                + ".map(b => b.getAttribute('aria-label'))");
+    }
+
+    private void expectTheme(String background) {
+        browser.eventually(() -> assertThat(background("return document.documentElement")).isEqualTo(background));
+    }
+
+    private String background(String script) {
+        return browser.js("const find = () => { " + script + " }; return getComputedStyle(find()).backgroundColor");
+    }
+
+    private void emulateSystemTheme(String theme) {
+        Map<String, String> feature = new HashMap<>();
+        feature.put("name", "prefers-color-scheme");
+        feature.put("value", theme);
+        browser.devTools("Emulation.setEmulatedMedia",
+                Collections.singletonMap("features", Collections.singletonList(feature)));
+    }
+
+    private void onEveryPage(String script) {
+        scripts.add(browser.devTools("Page.addScriptToEvaluateOnNewDocument",
+                Collections.singletonMap("source", script)).get("identifier"));
+    }
+
+    private void logInThroughTheForm() {
+        String login = "const login = document.querySelector('login-view').shadowRoot; ";
+        browser.type(login + "return login.querySelector('#username').focusElement", ADMIN);
+        browser.type(login + "return login.querySelector('#password').focusElement", PASSWORD);
+        browser.click(login + "return button(login, 'Login')");
+        browser.eventually(() -> assertThat(browser.title()).isEqualTo(Screen.NAS.title()));
+        browser.settle();
+    }
+
+}

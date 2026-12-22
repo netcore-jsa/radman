@@ -3,6 +3,18 @@
 <link rel="import" href="../bower_components/iron-icon/iron-icon.html">
 <link rel="import" href="../bower_components/vaadin-button/vaadin-button.html">
 <link rel="import" href="../bower_components/vaadin-icons/vaadin-icons.html">
+<link rel="import" href="../bower_components/vaadin-ordered-layout/vaadin-horizontal-layout.html">
+
+<!-- The placeholder of the search fields; theme-head.html raises its contrast in the dark theme -->
+<dom-module id="radman-text-field" theme-for="vaadin-text-field">
+    <template>
+        <style>
+            [part="value"]::placeholder {
+                opacity: var(--radman-placeholder-opacity, 0.5);
+            }
+        </style>
+    </template>
+</dom-module>
 
 <dom-module id="menu-layout">
     <template>
@@ -124,6 +136,53 @@
 
             .account-nav > div {
                 padding: 0 10px;
+                white-space: nowrap;
+            }
+
+            .theme-selector button {
+                width: 2.2em;
+                height: 3em;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                vertical-align: top;
+                color: #9c9c9c;
+                background: transparent;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+
+            .theme-selector iron-icon {
+                width: 18px;
+                height: 18px;
+            }
+
+            .theme-selector button:hover {
+                color: #e6e6e6;
+                background-color: #333e48;
+            }
+
+            .theme-selector button[aria-pressed="true"] {
+                color: #fff;
+                background-color: #333e48;
+                box-shadow: inset 0 -3px 0 #66adff;
+            }
+
+            .theme-selector button:focus-visible {
+                outline: 2px solid #66adff;
+                outline-offset: -2px;
+            }
+
+            /* Makes room for the theme selector: with less space around them, the entries of an administrator stay on one line
+               at 1600px */
+            @media screen and (min-width: 769px) and (max-width: 1760px) {
+                #page-nav ul li a,
+                #page-nav ul li .category,
+                #page-nav ul li .add,
+                .account-nav > div {
+                    padding-left: 5px;
+                    padding-right: 5px;
+                }
             }
 
             /* [ON SMALL SCREENS] */
@@ -141,6 +200,16 @@
                     -moz-user-select: none;
                     -ms-user-select: none;
                     user-select: none;
+                }
+
+                /* On a phone, what does not fit goes to a second line */
+                #page-nav > .account-nav {
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
+                }
+
+                .account-nav > div {
+                    padding: 0 4px;
                 }
 
                 /* Break down menu items into vertical */
@@ -174,6 +243,21 @@
                     <div>
                         <vaadin-label>[[version]]</vaadin-label>
                     </div>
+                    <div class="theme-selector" role="group" aria-labelledby="theme-label">
+                        <span id="theme-label">Theme</span>
+                        <button type="button" title="Dark theme" aria-label="Dark theme" on-click="_chooseDark"
+                                aria-pressed$="[[_isChosen(themeChoice, 'dark')]]">
+                            <iron-icon icon="vaadin:moon-o"></iron-icon>
+                        </button>
+                        <button type="button" title="Light theme" aria-label="Light theme" on-click="_chooseLight"
+                                aria-pressed$="[[_isChosen(themeChoice, 'light')]]">
+                            <iron-icon icon="vaadin:sun-o"></iron-icon>
+                        </button>
+                        <button type="button" title="System theme" aria-label="System theme" on-click="_chooseSystem"
+                                aria-pressed$="[[_isChosen(themeChoice, 'system')]]">
+                            <iron-icon icon="vaadin:desktop"></iron-icon>
+                        </button>
+                    </div>
                     <div>
                         <vaadin-button class="logout" theme="tertiary" on-click="logout">
                             <iron-icon icon="vaadin:sign-out" slot="prefix"></iron-icon>
@@ -197,6 +281,39 @@
         class MenuLayout extends Polymer.Element {
             static get is() {
                 return 'menu-layout'
+            }
+
+            static get properties() {
+                return {
+                    // window.radmanTheme comes from theme-head.html
+                    themeChoice: {
+                        type: String,
+                        value: function () {
+                            return window.radmanTheme.get();
+                        }
+                    }
+                };
+            }
+
+            _chooseDark() {
+                this._choose('dark');
+            }
+
+            _chooseLight() {
+                this._choose('light');
+            }
+
+            _chooseSystem() {
+                this._choose('system');
+            }
+
+            _choose(theme) {
+                window.radmanTheme.set(theme);
+                this.themeChoice = theme;
+            }
+
+            _isChosen(themeChoice, theme) {
+                return String(themeChoice === theme);
             }
         }
 

@@ -16,9 +16,11 @@ public class NasForm extends FormLayout {
 
     @Getter
     final Binder<NasDto> binder;
+    @Getter
+    private final TextField name;
 
     public NasForm() {
-        TextField name = new TextField("Name");
+        name = new TextField("Name");
         name.setValueChangeMode(ValueChangeMode.EAGER);
         TextField shortName = new TextField("Short name");
         shortName.setValueChangeMode(ValueChangeMode.EAGER);

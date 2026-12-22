@@ -5,14 +5,17 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.value.ValueChangeMode;
+import lombok.Getter;
 import software.netcore.radman.buisness.service.user.radius.dto.RadiusUserDto;
 
 public class RadiusUserForm extends FormLayout {
 
     final Binder<RadiusUserDto> binder;
+    @Getter
+    private final TextField username;
 
     public RadiusUserForm() {
-        TextField username = new TextField("Username");
+        username = new TextField("Username");
         username.setValueChangeMode(ValueChangeMode.EAGER);
         TextField description = new TextField("Description");
         description.setValueChangeMode(ValueChangeMode.EAGER);

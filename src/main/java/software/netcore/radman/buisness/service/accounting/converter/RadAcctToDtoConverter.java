@@ -16,6 +16,7 @@ public class RadAcctToDtoConverter implements DtoConverter<RadAcct, AccountingDt
         target.setAcctSessionId(source.getAcctSessionId());
         target.setAcctUniqueId(source.getAcctUniqueId());
         target.setUsername(source.getUsername());
+        target.setRealm(source.getRealm());
         target.setNasIpAddress(source.getNasIpAddress());
         target.setNasPortId(source.getNasPortId());
         target.setNasPortType(source.getNasPortType());

@@ -53,6 +53,25 @@ class AccountingBrowserTest extends BrowserTest {
     }
 
     @Test
+    void showsTheSessionTimeInHours() {
+        insertSession("s1", "alice", START, START.plusSeconds(3600));
+        insertSession("s2", "bob", START.plusSeconds(60), START.plusSeconds(60 + 90061));
+        openAsAdmin(Screen.ACCOUNTING);
+        section().setCheckbox("Filter only active sessions", false);
+
+        section().expectColumn("Acct Session Time", "25:01:01.000", "01:00:00.000");
+    }
+
+    @Test
+    void showsTheRealm() {
+        insertSession("s1", "alice", START, null);
+        radius.update("UPDATE radacct SET realm = 'example.org'");
+        openAsAdmin(Screen.ACCOUNTING);
+
+        section().expectColumn("Realm", "example.org");
+    }
+
+    @Test
     void searchIsCombinedWithTheFilter() {
         insertSession("s1", "alice", START, null);
         insertSession("s2", "alice", START.plusSeconds(60), START.plusSeconds(120));

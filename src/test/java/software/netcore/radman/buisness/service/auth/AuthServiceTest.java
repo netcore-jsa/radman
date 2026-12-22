@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import software.netcore.radman.buisness.service.auth.dto.AuthDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthTarget;
 import software.netcore.radman.buisness.service.auth.dto.AuthenticationDto;
@@ -13,6 +14,7 @@ import software.netcore.radman.buisness.service.auth.dto.RadiusOp;
 import software.netcore.radman.support.IntegrationTest;
 import software.netcore.radman.ui.support.Filter;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,9 @@ import static org.assertj.core.api.Assertions.entry;
  * radgroupreply. The service implements the two halves separately, so every case is tested for both.
  */
 class AuthServiceTest extends IntegrationTest {
+
+    /** One character more than the column holds, which the dialog does not check. */
+    private static final String TOO_LONG_VALUE = String.join("", Collections.nCopies(254, "x"));
 
     @Autowired
     private AuthService service;
@@ -94,6 +99,61 @@ class AuthServiceTest extends IntegrationTest {
                 "john Timeout := kept", "jane Message := kept", "john Message == new");
         assertThat(attributeRows("radgroupreply")).containsExactly(
                 "guests Message := kept", "staff Message == new");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void failedAuthenticationAssignmentKeepsTheOldValue(AuthTarget target) {
+        insertRadCheck("same", "Password", ":=", "old");
+        insertRadGroupCheck("same", "Password", ":=", "old");
+
+        assertThatThrownBy(() -> service.createAuthentication(
+                authentication(target, "same", "Password", RadiusOp.OP2, TOO_LONG_VALUE)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(attributeRows("radcheck")).containsExactly("same Password := old");
+        assertThat(attributeRows("radgroupcheck")).containsExactly("same Password := old");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void failedAuthorizationAssignmentKeepsTheOldValue(AuthTarget target) {
+        insertRadReply("same", "Message", ":=", "old");
+        insertRadGroupReply("same", "Message", ":=", "old");
+
+        assertThatThrownBy(() -> service.createAuthorization(
+                authorization(target, "same", "Message", RadiusOp.OP2, TOO_LONG_VALUE)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(attributeRows("radreply")).containsExactly("same Message := old");
+        assertThat(attributeRows("radgroupreply")).containsExactly("same Message := old");
+    }
+
+    /**
+     * An administrator may have added such an index, as FreeRADIUS has none. The old row has to go before the new one
+     * comes.
+     */
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void assigningAgainWorksWithUniqueIndexOnNameAndAttribute(AuthTarget target) {
+        radius.execute("CREATE UNIQUE INDEX test_check ON radcheck (username, attribute)");
+        radius.execute("CREATE UNIQUE INDEX test_group_check ON radgroupcheck (groupname, attribute)");
+        radius.execute("CREATE UNIQUE INDEX test_reply ON radreply (username, attribute)");
+        radius.execute("CREATE UNIQUE INDEX test_group_reply ON radgroupreply (groupname, attribute)");
+        try {
+            for (String value : new String[]{"old", "new"}) {
+                service.createAuthentication(authentication(target, "same", "Name", RadiusOp.OP2, value));
+                service.createAuthorization(authorization(target, "same", "Name", RadiusOp.OP2, value));
+            }
+        } finally {
+            for (String index : new String[]{"test_check", "test_group_check", "test_reply", "test_group_reply"}) {
+                radius.execute("DROP INDEX " + index);
+            }
+        }
+
+        boolean user = target == AuthTarget.RADIUS_USER;
+        assertThat(attributeRows(user ? "radcheck" : "radgroupcheck")).containsExactly("same Name := new");
+        assertThat(attributeRows(user ? "radreply" : "radgroupreply")).containsExactly("same Name := new");
     }
 
     @Test

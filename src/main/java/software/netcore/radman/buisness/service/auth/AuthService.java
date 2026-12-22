@@ -3,6 +3,7 @@ package software.netcore.radman.buisness.service.auth;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.convert.ConversionService;
+import org.springframework.transaction.annotation.Transactional;
 import software.netcore.radman.buisness.service.auth.dto.*;
 import software.netcore.radman.data.internal.entity.RadCheckAttribute;
 import software.netcore.radman.data.internal.entity.RadReplyAttribute;
@@ -41,28 +42,34 @@ public class AuthService {
 
     private final ConversionService conversionService;
 
+    @Transactional("transactionManager")
     public void createAuthentication(AuthenticationDto authenticationDto) {
         if (authenticationDto.getAuthTarget() == AuthTarget.RADIUS_USER) {
             RadCheck radCheck = conversionService.convert(authenticationDto, RadCheck.class);
             radCheckRepo.deleteByUsernameAndAttribute(radCheck.getUsername(), radCheck.getAttribute());
+            radCheckRepo.flush();
             radCheckRepo.save(radCheck);
         } else {
             RadGroupCheck radGroupCheck = conversionService.convert(authenticationDto, RadGroupCheck.class);
             radGroupCheckRepo.deleteAllByGroupNameAndAttribute(radGroupCheck.getGroupName(),
                     radGroupCheck.getAttribute());
+            radGroupCheckRepo.flush();
             radGroupCheckRepo.save(radGroupCheck);
         }
     }
 
+    @Transactional("transactionManager")
     public void createAuthorization(AuthorizationDto authorizationDto) {
         if (authorizationDto.getAuthTarget() == AuthTarget.RADIUS_USER) {
             RadReply radReply = conversionService.convert(authorizationDto, RadReply.class);
             radReplyRepo.deleteByUsernameAndAttribute(radReply.getUsername(), radReply.getAttribute());
+            radReplyRepo.flush();
             radReplyRepo.save(radReply);
         } else {
             RadGroupReply radGroupReply = conversionService.convert(authorizationDto, RadGroupReply.class);
             radGroupReplyRepo.deleteAllByGroupNameAndAttribute(radGroupReply.getGroupName(),
                     radGroupReply.getAttribute());
+            radGroupReplyRepo.flush();
             radGroupReplyRepo.save(radGroupReply);
         }
     }

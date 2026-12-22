@@ -1,6 +1,8 @@
 package software.netcore.radman.buisness.service.attribute;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -152,6 +154,19 @@ class AttributeServiceTest extends IntegrationTest {
         assertThat(radman.queryForList("SELECT name || ' ' || sensitive_data FROM radreply_attribute ORDER BY name",
                 String.class)).containsExactly("Both FALSE", "Group-Only FALSE", "Known TRUE");
         assertThat(rows("radcheck_attribute")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"My_Attribute", "My%"})
+    void loadingAttributesTakesSqlWildcardsInNamesLiterally(String name) {
+        service.createAuthenticationAttribute(authentication("My-Attribute", "", false));
+        service.createAuthorizationAttribute(authorization("My-Attribute", "", false));
+        insertEverywhere(name);
+
+        assertResult(service.loadAuthenticationAttributesFromRadiusDB(), 1, 0, 0);
+        assertResult(service.loadAuthorizationAttributesFromRadiusDB(), 1, 0, 0);
+        assertThat(authenticationNames(new AttributeFilter(true, true))).containsExactly("My-Attribute", name);
+        assertThat(authorizationNames(new AttributeFilter(true, true))).containsExactly("My-Attribute", name);
     }
 
     @Test

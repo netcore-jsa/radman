@@ -1,6 +1,8 @@
 package software.netcore.radman.buisness.service.user.radius;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -104,12 +106,22 @@ class RadiusUserServiceTest extends IntegrationTest {
         insertRadReply("onlyreply", "Reply-Message", "=", "a");
 
         assertResult(service.loadRadiusUsersFromRadiusDB(), 2, 1, 0);
-        assertThat(radman.queryForList("SELECT username FROM radius_user ORDER BY username", String.class))
-                .containsExactly("both", "known", "onlyreply");
+        assertThat(userNames()).containsExactlyInAnyOrder("both", "known", "onlyreply");
         assertThat(radman.queryForObject("SELECT description FROM radius_user WHERE username = 'known'", String.class))
                 .isEqualTo("kept");
 
         assertResult(service.loadRadiusUsersFromRadiusDB(), 0, 3, 0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"john_doe", "john%"})
+    void loadingUsersTakesSqlWildcardsInNamesLiterally(String name) {
+        service.createRadiusUser(user("johnXdoe", ""));
+        insertRadCheck(name, "Cleartext-Password", ":=", "a");
+
+        assertResult(service.loadRadiusUsersFromRadiusDB(), 1, 0, 0);
+        assertResult(service.loadRadiusUsersFromRadiusDB(), 0, 1, 0);
+        assertThat(userNames()).containsExactlyInAnyOrder("johnXdoe", name);
     }
 
     @Test
@@ -213,6 +225,18 @@ class RadiusUserServiceTest extends IntegrationTest {
                 .containsExactly("both", "known", "onlyreply");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"vpn_users", "vpn%"})
+    void loadingGroupsTakesSqlWildcardsInNamesLiterally(String name) {
+        service.createRadiusUsersGroup(group("vpnXusers", ""));
+        insertRadGroupCheck(name, "Simultaneous-Use", ":=", "1");
+
+        assertResult(service.loadRadiusGroupsFromRadiusDB(), 1, 0, 0);
+        assertResult(service.loadRadiusGroupsFromRadiusDB(), 0, 1, 0);
+        assertThat(radman.queryForList("SELECT name FROM radius_group", String.class))
+                .containsExactlyInAnyOrder("vpnXusers", name);
+    }
+
     @Test
     void groupSearchLooksOnlyInTheSelectedFields() {
         service.createRadiusUsersGroup(group("alpha", "first"));
@@ -248,6 +272,32 @@ class RadiusUserServiceTest extends IntegrationTest {
                 .isInstanceOf(DuplicityException.class)
                 .hasMessage("User already in the group");
         assertThat(membershipRows()).containsExactly("john staff");
+    }
+
+    @Test
+    void duplicateMembershipCheckTakesSqlWildcardsInNamesLiterally() throws DuplicityException {
+        service.addRadiusUserToGroup(membership("userX1", "vpnXusers"));
+
+        service.addRadiusUserToGroup(membership("user_1", "vpnXusers"));
+        service.addRadiusUserToGroup(membership("userX1", "vpn_users"));
+        service.addRadiusUserToGroup(membership("%", "%"));
+
+        assertThat(membershipRows()).containsExactly(
+                "userX1 vpnXusers", "user_1 vpnXusers", "userX1 vpn_users", "% %");
+        assertThatThrownBy(() -> service.addRadiusUserToGroup(membership("user_1", "vpnXusers")))
+                .isInstanceOf(DuplicityException.class);
+    }
+
+    @Test
+    void membershipListTakesSqlWildcardsInNamesLiterally() {
+        service.createRadiusUser(user("userX1", ""));
+        service.createRadiusUsersGroup(group("vpnXusers", ""));
+        insertRadUserGroup("user_1", "vpnXusers");
+        insertRadUserGroup("userX1", "vpn%");
+
+        assertThat(service.pageRadiusUserToGroupRecords(new Filter(), BY_ID))
+                .extracting(m -> m.isUserInRadman() + " " + m.isGroupInRadman())
+                .containsExactly("false true", "true false");
     }
 
     @Test
@@ -290,6 +340,10 @@ class RadiusUserServiceTest extends IntegrationTest {
 
     private List<String> userRows() {
         return radman.queryForList("SELECT username || ' ' || description FROM radius_user ORDER BY id", String.class);
+    }
+
+    private List<String> userNames() {
+        return radman.queryForList("SELECT username FROM radius_user", String.class);
     }
 
     private List<String> groupRows() {

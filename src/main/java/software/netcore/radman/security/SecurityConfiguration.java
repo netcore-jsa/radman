@@ -49,7 +49,7 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 				// Restrict access to our application.
 				.and()
 					.authorizeRequests()
-				    // Allow all flow internal requests.
+				    // Allow all flow internal requests. VaadinNavigationGuard protects the views from them.
 					.requestMatchers(VaadinRequestMatcher::matches)
 						.permitAll()
 				    // Allow all requests by logged in users.
@@ -111,6 +111,11 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
     }
 
     @Bean
+    VaadinNavigationGuard vaadinNavigationGuard() {
+        return new VaadinNavigationGuard();
+    }
+
+    @Bean
     LoginSuccessHandler loginSuccessHandler() {
         return new LoginSuccessHandler(systemUserRepo);
     }
@@ -122,7 +127,7 @@ public class SecurityConfiguration extends WebSecurityConfigurerAdapter {
 
     @Bean
     AuthenticationProvider fallbackAuthenticationProvider() {
-        return new FallbackAuthenticationProvider(fallbackUserDetailsManager());
+        return new FallbackAuthenticationProvider(fallbackUserDetailsManager(), systemUserRepo);
     }
 
     @Bean

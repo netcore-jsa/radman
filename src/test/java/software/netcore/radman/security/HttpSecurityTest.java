@@ -1,14 +1,9 @@
 package software.netcore.radman.security;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import software.netcore.radman.buisness.service.security.SecurityService;
 import software.netcore.radman.support.Browser;
 import software.netcore.radman.support.HttpIntegrationTest;
 import software.netcore.radman.support.HttpSessions;
@@ -138,28 +133,6 @@ class HttpSecurityTest extends HttpIntegrationTest {
         assertRedirectsToLogin(browser, "/users");
         assertThat(browser.logIn("user-ADMIN", PASSWORD).location).isEqualTo("/users");
         assertThat(browser.open("/users").body).contains("menu-layout");
-    }
-
-    @Test
-    void firstAdministratorLogsInWithTheCredentialsFromTheLog() {
-        ListAppender<ILoggingEvent> log = new ListAppender<>();
-        Logger logger = (Logger) LoggerFactory.getLogger(SecurityService.class);
-        logger.addAppender(log);
-        log.start();
-        Browser browser = newBrowser();
-        try {
-            browser.open("/login");
-        } finally {
-            logger.detachAppender(log);
-        }
-
-        assertThat(log.list).hasSize(1);
-        Object[] credentials = log.list.get(0).getArgumentArray();
-        assertThat(log.list.get(0).getFormattedMessage())
-                .contains("username = '" + credentials[0] + "'", "password = '" + credentials[1] + "'");
-
-        assertThat(browser.logIn((String) credentials[0], (String) credentials[1]).location).isEqualTo("/");
-        assertThat(browser.open("/system_users").body).contains("<title>RadMan: System users</title>");
     }
 
     private static void assertRedirectsToLogin(Browser browser, String path) {

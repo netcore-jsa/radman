@@ -6,15 +6,18 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import software.netcore.radman.data.internal.entity.Role;
+import software.netcore.radman.data.internal.repo.SystemUserRepo;
 import software.netcore.radman.security.RoleAuthority;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 class FallbackAuthenticationProviderTest {
 
     private final SingleUserDetailsManager manager = new SingleUserDetailsManagerImpl();
-    private final FallbackAuthenticationProvider provider = new FallbackAuthenticationProvider(manager);
+    private final FallbackAuthenticationProvider provider = new FallbackAuthenticationProvider(
+            manager, mock(SystemUserRepo.class));
 
     @Test
     void generatedCredentialsLogInAsAdmin() {

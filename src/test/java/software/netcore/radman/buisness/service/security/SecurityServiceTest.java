@@ -64,12 +64,13 @@ class SecurityServiceTest {
     }
 
     @Test
-    void fallbackAdminIsNotCreatedOnceThereIsLocalAdmin() {
+    void fallbackAdminIsRemovedOnceThereIsLocalAdmin() {
         when(systemUserRepo.countByRoleAndAuthProvider(Role.ADMIN, AuthProvider.LOCAL)).thenReturn(1L);
 
         service.initiateFallbackUser();
 
         verify(userDetailsManager, never()).createUser(any());
+        verify(userDetailsManager).deleteUser();
     }
 
     private static void logInWithAuthorities(String... authorities) {

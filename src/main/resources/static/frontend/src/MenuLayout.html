@@ -47,6 +47,15 @@
                 z-index: 100;
                 color: var(--radman-menu-text, #e6e6e6);
                 background: var(--radman-menu-background, #24292e);
+
+                /* Spacing: a text stands the edge gap away from every line and from both edges of the window. Every
+                   entry has the same padding, which is also its highlight, so two links are twice that apart. A label
+                   stands the inner gap away from its control or icon. */
+                --menu-entry-padding: 10px;
+                --menu-edge-gap: 12px;
+                --menu-inner-gap: 6px;
+                /* What a line or a window edge needs beyond the padding of the entry next to it */
+                --menu-outer-margin: calc(var(--menu-edge-gap) - var(--menu-entry-padding));
             }
 
             /* Hide Hamburger */
@@ -57,7 +66,7 @@
             /* Menu Items */
             #page-nav ul {
                 margin: 0;
-                padding: 0;
+                padding: 0 0 0 var(--menu-outer-margin);
                 line-height: 3em;
                 list-style-type: none;
                 background-color: var(--radman-menu-background, #24292e);
@@ -71,7 +80,8 @@
 
             #page-nav ul li .separator,
             #page-nav .account-nav > .separator {
-                width: 10px;
+                width: 0;
+                margin: 0 var(--menu-outer-margin);
                 border-right: 1px solid var(--radman-menu-separator, #616161);
                 height: 2.3em;
             }
@@ -80,18 +90,17 @@
                 color: var(--radman-menu-secondary-text, #9c9c9c);
                 font-size: 13pt;
                 font-weight: bold;
-                padding: 0 10px 0 10px;
+                padding: 0 var(--menu-entry-padding);
             }
 
             #page-nav ul li a {
-                /*padding: 10px;*/
                 color: inherit;
                 display: block;
                 font-size: 13pt;
                 font-weight: 500;
                 line-height: 3em;
                 text-decoration: none;
-                padding: 0 10px 0 10px;
+                padding: 0 var(--menu-entry-padding);
                 transition: all 0.2s ease;
                 -moz-osx-font-smoothing: auto;
                 -webkit-font-smoothing: antialiased;
@@ -112,11 +121,10 @@
                 float: right;
                 /* The height of the links, which is 3 times their 13pt */
                 line-height: 39pt;
+                padding-right: var(--menu-outer-margin);
             }
 
-            /* The space around these separators comes from the padding of their neighbours */
             #page-nav .account-nav > .separator {
-                width: 0;
                 align-self: center;
             }
 
@@ -131,7 +139,7 @@
                 margin: 0;
                 height: 39pt;
                 min-width: 0;
-                padding: 0 10px;
+                padding: 0 var(--menu-entry-padding);
                 color: var(--radman-menu-text, #e6e6e6);
                 border-radius: 0;
                 vertical-align: top;
@@ -150,7 +158,7 @@
             }
 
             .account-nav > div {
-                padding: 0 10px;
+                padding: 0 var(--menu-entry-padding);
                 white-space: nowrap;
             }
 
@@ -165,10 +173,16 @@
                 height: 39pt;
             }
 
+            /* The Vaadin theme pads the icon by a quarter of an em, and shifts it as much to the right, which makes up
+               for the padding on that side */
+            .logout iron-icon {
+                margin-left: calc(var(--menu-inner-gap) - 0.5em);
+            }
+
             /* A segmented control: the chosen theme is a filled pill in a shared track */
             .theme-options {
                 display: flex;
-                margin-left: 6px;
+                margin-left: var(--menu-inner-gap);
                 padding: 2px;
                 border: 1px solid var(--radman-menu-separator, #616161);
                 border-radius: 15px;
@@ -216,16 +230,12 @@
                 stroke-linejoin: round;
             }
 
-            /* Makes room for the theme selector: with less space around them, the entries of an administrator stay on one line
+            /* Makes room for the theme selector: with smaller gaps, the entries of an administrator stay on one line
                at 1600px */
             @media screen and (min-width: 769px) and (max-width: 1760px) {
-                #page-nav ul li a,
-                #page-nav ul li .category,
-                #page-nav ul li .add,
-                .account-nav > div,
-                .account-nav .logout {
-                    padding-left: 5px;
-                    padding-right: 5px;
+                #page-nav {
+                    --menu-entry-padding: 5px;
+                    --menu-edge-gap: 8px;
                 }
             }
 
@@ -238,12 +248,17 @@
 
             /* [ON SMALL SCREENS] */
             @media screen and (max-width: 768px) {
+                /* The entries are a list, and their padding is the whole gap */
+                #page-nav {
+                    --menu-edge-gap: 10px;
+                }
+
                 /* Show Hamburger */
                 #page-nav label {
                     color: #fff;
                     line-height: 2em;
                     font-size: 1.5em;
-                    margin-left: 5px;
+                    margin-left: var(--menu-edge-gap);
                     font-style: normal;
                     background: var(--radman-menu-background, #24292e);
                     display: inline-block;
@@ -257,10 +272,6 @@
                 #page-nav > .account-nav {
                     flex-wrap: wrap;
                     justify-content: flex-end;
-                }
-
-                .account-nav > div {
-                    padding: 0 4px;
                 }
 
                 /* Break down menu items into vertical */

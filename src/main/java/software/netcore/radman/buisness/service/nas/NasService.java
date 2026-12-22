@@ -67,6 +67,13 @@ public class NasService {
         return radHuntGroupRepo.existsByNasIpAddress(ipAddress);
     }
 
+    /**
+     * Names of all NAS groups, each once and in alphabetical order. A group has a record for each of its NASes.
+     */
+    public List<String> getNasGroupNames() {
+        return radHuntGroupRepo.getGroupNames();
+    }
+
     public void deleteNas(@NonNull NasDto nasDto) {
         nasRepo.deleteById(nasDto.getId());
     }

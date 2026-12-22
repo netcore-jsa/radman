@@ -145,6 +145,56 @@ class UsersBrowserTest extends BrowserTest {
     }
 
     @Test
+    void cancelledEditDoesNotRedirectADeletionToAnotherUser() {
+        insertUser("alice", "first");
+        insertUser("bob", "second");
+        insertRadiusRecords();
+        openAsAdmin(Screen.USERS);
+        section().select("Username", "alice");
+        section().click("Edit");
+        Dialog edit = dialog("Edit Radius user");
+        edit.type("Username", "bob");
+        edit.type("Description", "changed");
+
+        edit.finish("Cancel");
+
+        section().click("Edit");
+        assertThat(dialog("Edit Radius user").value("Username")).isEqualTo("alice");
+        assertThat(dialog("Edit Radius user").value("Description")).isEqualTo("first");
+        edit.finish("Cancel");
+        section().click("Delete");
+        Dialog delete = dialog("Delete Radius user");
+        assertThat(delete.text()).contains("'alice'");
+        delete.setCheckbox("Remove from Radius", true);
+        delete.finish("Delete");
+        section().expectColumn("Username", "bob");
+        assertThat(users()).containsExactly("bob | second");
+        assertThat(attributeRows("radcheck")).containsExactly("bob Class := x");
+        assertThat(attributeRows("radreply")).containsExactly("bob Class = x");
+        assertThat(membershipRows()).containsExactly("bob staff");
+    }
+
+    @Test
+    void failedEditChangesNothing() {
+        insertUser("alice", "first");
+        insertUser("bob", "second");
+        openAsAdmin(Screen.USERS);
+        section().select("Username", "alice");
+        section().click("Edit");
+        Dialog edit = dialog("Edit Radius user");
+        edit.type("Username", "bob");
+
+        edit.click("Save");
+
+        expectGenericError();
+        assertThat(edit.value("Username")).isEqualTo("bob");
+        edit.finish("Cancel");
+        assertThat(users()).containsExactly("alice | first", "bob | second");
+        section().click("Delete");
+        assertThat(dialog("Delete Radius user").text()).contains("'alice'");
+    }
+
+    @Test
     void editValidatesTheUsername() {
         insertUser("alice", "first");
         openAsAdmin(Screen.USERS);

@@ -115,6 +115,36 @@ class UserGroupsBrowserTest extends BrowserTest {
     }
 
     @Test
+    void cancelledEditDoesNotRedirectADeletionToAnotherGroup() {
+        insertGroup("staff", "everybody");
+        insertGroup("guests", "visitors");
+        insertRadiusRecords();
+        openAsAdmin(Screen.USER_GROUPS);
+        section().select("Name", "staff");
+        section().click("Edit");
+        Dialog edit = dialog("Edit Radius group");
+        edit.type("Name", "guests");
+        edit.type("Description", "changed");
+
+        edit.finish("Cancel");
+
+        section().click("Edit");
+        assertThat(dialog("Edit Radius group").value("Name")).isEqualTo("staff");
+        assertThat(dialog("Edit Radius group").value("Description")).isEqualTo("everybody");
+        edit.finish("Cancel");
+        section().click("Delete");
+        Dialog delete = dialog("Delete Radius group");
+        assertThat(delete.text()).contains("'staff'");
+        delete.setCheckbox("Remove from Radius", true);
+        delete.finish("Delete");
+        section().expectColumn("Name", "guests");
+        assertThat(groups()).containsExactly("guests | visitors");
+        assertThat(attributeRows("radgroupcheck")).containsExactly("guests Class := x");
+        assertThat(attributeRows("radgroupreply")).containsExactly("guests Class = x");
+        assertThat(membershipRows()).containsExactly("alice guests");
+    }
+
+    @Test
     void deleteLeavesTheRadiusRecordsByDefault() {
         insertGroup("staff", "everybody");
         insertGroup("guests", "visitors");
@@ -163,6 +193,24 @@ class UserGroupsBrowserTest extends BrowserTest {
         dialog("Delete Radius group").finish("Cancel");
 
         assertThat(groups()).containsExactly("staff | everybody");
+    }
+
+    @Test
+    void searchFindsNameAndDescription() {
+        insertGroup("staff", "everybody");
+        insertGroup("guests", "visitors");
+        insertGroup("night shift", "part of staff");
+        openAsAdmin(Screen.USER_GROUPS);
+        section().expectColumn("Name", "staff", "guests", "night shift");
+
+        section().search("staff");
+        section().expectColumn("Name", "staff", "night shift");
+        section().search("visit");
+        section().expectColumn("Name", "guests");
+        section().search("nothing like this");
+        section().expectColumn("Name");
+        section().search("");
+        section().expectColumn("Name", "staff", "guests", "night shift");
     }
 
     @Test

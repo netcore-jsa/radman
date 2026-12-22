@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  */
 public class ErrorLog extends AppenderBase<ILoggingEvent> {
 
-    private static final String FAILED_STATEMENTS = "org.hibernate.engine.jdbc.spi.SqlExceptionHelper";
+    private static final String HIBERNATE = "org.hibernate.";
 
     private final List<ILoggingEvent> events = new CopyOnWriteArrayList<>();
 
@@ -48,13 +48,13 @@ public class ErrorLog extends AppenderBase<ILoggingEvent> {
     }
 
     /**
-     * Everything of level ERROR, with stack traces, except failed SQL statements. RadMan relies on some of those, such
-     * as the violation of a unique constraint, and reports the exception that follows in its own way.
+     * Everything of level ERROR, with stack traces, except from Hibernate. It logs every failed statement, and RadMan
+     * relies on some of those, such as the violation of a unique constraint, and handles the exception.
      */
     public List<String> errors() {
         return events.stream()
                 .filter(event -> event.getLevel().isGreaterOrEqual(Level.ERROR))
-                .filter(event -> !event.getLoggerName().equals(FAILED_STATEMENTS))
+                .filter(event -> !event.getLoggerName().startsWith(HIBERNATE))
                 .map(event -> event.getFormattedMessage() + "\n" + ThrowableProxyUtil.asString(event.getThrowableProxy()))
                 .collect(Collectors.toList());
     }

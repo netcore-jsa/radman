@@ -35,6 +35,7 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -49,7 +50,7 @@ public class UserGroupsView extends VerticalLayout {
 
     private static final long serialVersionUID = 3021806251927346711L;
 
-    private final RadiusGroupFilter filter = new RadiusGroupFilter();
+    private final RadiusGroupFilter filter = new RadiusGroupFilter(null, true, true);
     private final RadiusUserService service;
     private final SecurityService securityService;
 
@@ -231,6 +232,7 @@ public class UserGroupsView extends VerticalLayout {
     private class UserGroupEditDialog extends UserGroupFormDialog {
 
         private final UpdateListener<RadiusGroupDto> updateListener;
+        private RadiusGroupDto original;
 
         UserGroupEditDialog(UpdateListener<RadiusGroupDto> updateListener) {
             this.updateListener = updateListener;
@@ -249,7 +251,8 @@ public class UserGroupsView extends VerticalLayout {
                     try {
                         RadiusGroupDto dto = binder.getBean();
                         dto = service.updateRadiusUsersGroup(dto);
-                        updateListener.onUpdated(this, dto);
+                        BeanCopy.copy(dto, original);
+                        updateListener.onUpdated(this, original);
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update Radius group. Reason = '{}'", e.getMessage());
@@ -261,7 +264,8 @@ public class UserGroupsView extends VerticalLayout {
         }
 
         void edit(RadiusGroupDto dto) {
-            binder.setBean(dto);
+            original = dto;
+            binder.setBean(BeanCopy.of(dto));
             setOpened(true);
         }
 

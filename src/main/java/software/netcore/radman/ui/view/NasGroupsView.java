@@ -31,6 +31,7 @@ import software.netcore.radman.ui.UpdateListener;
 import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.support.Filter;
 
 import java.util.Objects;
@@ -223,6 +224,7 @@ public class NasGroupsView extends VerticalLayout {
         private final UpdateListener<NasGroupDto> updateListener;
         private final ConfirmationDialog confirmationDialog;
         private String originIpAddress;
+        private NasGroupDto original;
 
         NasGroupEditDialog(NasService nasService, UpdateListener<NasGroupDto> updateListener) {
             super(nasService);
@@ -268,12 +270,14 @@ public class NasGroupsView extends VerticalLayout {
         void editNasGroup(NasGroupDto dto) {
             setOpened(true);
             originIpAddress = dto.getNasIpAddress();
-            binder.setBean(dto);
+            original = dto;
+            binder.setBean(BeanCopy.of(dto));
         }
 
         private void saveNasGroup(NasGroupDto dto) {
             nasService.updateNasGroup(dto);
-            updateListener.onUpdated(this, dto);
+            BeanCopy.copy(dto, original);
+            updateListener.onUpdated(this, original);
         }
 
     }

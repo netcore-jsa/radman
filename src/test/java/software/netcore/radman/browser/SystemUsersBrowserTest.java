@@ -137,6 +137,21 @@ class SystemUsersBrowserTest extends BrowserTest {
     }
 
     @Test
+    void cancelledEditChangesNothing() {
+        openAsAdmin(Screen.SYSTEM_USERS);
+        section().select("Username", READER);
+        section().click("Edit");
+        Dialog edit = dialog("Edit system user");
+        edit.choose("Role", "ADMIN");
+
+        edit.finish("Cancel");
+
+        section().click("Edit");
+        assertThat(edit.value("Role")).isEqualTo("READ_ONLY");
+        assertThat(systemUsers()).containsExactly(ADMIN_ROW, READER_ROW);
+    }
+
+    @Test
     void editsAnLdapUser() {
         insertSystemUser("ldap.user", "READ_ONLY", "LDAP");
         openAsAdmin(Screen.SYSTEM_USERS);
@@ -180,7 +195,8 @@ class SystemUsersBrowserTest extends BrowserTest {
     }
 
     private String passwordOf(String username) {
-        return radman.queryForObject("SELECT password FROM system_user WHERE username = ?", String.class, username);
+        return radman.queryForObject("SELECT CONCAT(password, ' ', password_length) FROM system_user"
+                + " WHERE username = ?", String.class, username);
     }
 
 }

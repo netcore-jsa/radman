@@ -39,6 +39,7 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
+import software.netcore.radman.ui.support.BeanCopy;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -448,6 +449,7 @@ public class AttributesView extends VerticalLayout {
 
         final AttributeService attributeService;
         final Binder<T> binder;
+        private T original;
 
         AttributeEditDialog(AttributeService attributeService, UpdateListener<T> updateListener) {
             this.attributeService = attributeService;
@@ -468,7 +470,8 @@ public class AttributesView extends VerticalLayout {
                     try {
                         T attributeDto = binder.getBean();
                         attributeDto = save(attributeDto);
-                        updateListener.onUpdated(this, attributeDto);
+                        BeanCopy.copy(attributeDto, original);
+                        updateListener.onUpdated(this, original);
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update attribute. Reason = '{}'", e.getMessage());
@@ -499,7 +502,8 @@ public class AttributesView extends VerticalLayout {
 
         void edit(T attributeDto) {
             setOpened(true);
-            binder.setBean(attributeDto);
+            original = attributeDto;
+            binder.setBean(BeanCopy.of(attributeDto));
         }
 
     }

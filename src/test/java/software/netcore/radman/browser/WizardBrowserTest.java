@@ -451,6 +451,7 @@ class WizardBrowserTest extends BrowserTest {
         assertThat(everything()).isEqualTo(before);
         section("Authentication").select("Attribute", "Cleartext-Password");
         section("Authentication").click("Delete");
+        dialog("Remove from the wizard").finish("Remove");
         attributes.finish("Finish");
         section().expectColumn("Username", "alice", "john");
         assertThat(membershipRows()).containsExactly("john staff", "john visitors");

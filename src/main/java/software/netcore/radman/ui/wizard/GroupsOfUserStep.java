@@ -26,7 +26,7 @@ class GroupsOfUserStep extends WizardStep<NewEntityDto> {
     private final EntityCreationService creationService;
 
     /** Names of the groups. */
-    private final EntryTable<String> groups = new EntryTable<>("Remove user from group");
+    private final EntryTable<String> groups = new EntryTable<>("Remove user from group", this::describe);
     private final Map<String, RadiusGroupDto> newGroups = new HashMap<>();
     private String username;
 
@@ -38,6 +38,12 @@ class GroupsOfUserStep extends WizardStep<NewEntityDto> {
         groups.addButton("Create group", this::openCreateDialog);
         groups.addColumn("Group Name", name -> name);
         add(groups);
+    }
+
+    private String describe(String groupName) {
+        return newGroups.containsKey(groupName)
+                ? "the new group '" + groupName + "', which will then not be created,"
+                : "the group '" + groupName + "'";
     }
 
     @Override

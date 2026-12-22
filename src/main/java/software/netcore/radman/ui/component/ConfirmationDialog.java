@@ -39,6 +39,9 @@ public class ConfirmationDialog extends Dialog {
     private ConfirmListener confirmListener;
     @Setter
     private CancelListener cancelListener;
+    /** For a dialog that can open under the mouse: the second click of a double click must not confirm it. */
+    @Setter
+    private boolean secondClickIgnored;
 
     public ConfirmationDialog() {
         this(null);
@@ -69,7 +72,8 @@ public class ConfirmationDialog extends Dialog {
             }
         });
         confirmBtn.addClickListener(event -> {
-            if (Objects.nonNull(confirmListener)) {
+            boolean ignored = secondClickIgnored && event.getClickCount() > 1;
+            if (!ignored && Objects.nonNull(confirmListener)) {
                 confirmListener.onConfirm();
             }
         });

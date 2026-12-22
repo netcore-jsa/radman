@@ -1,6 +1,8 @@
 package software.netcore.radman.browser.support;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openqa.selenium.Cookie;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptException;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.OutputType;
@@ -17,7 +19,11 @@ import org.springframework.util.StreamUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -38,6 +44,7 @@ public final class Chrome {
 
     private static Chrome instance;
 
+    private final ChromeDriverService service;
     private final ChromeDriver driver;
     private final String domFunctions;
 
@@ -53,8 +60,9 @@ public final class Chrome {
         preferences.put("profile.password_manager_enabled", false);
         preferences.put("profile.password_manager_leak_detection", false);
         options.setExperimentalOption("prefs", preferences);
-        driver = new ChromeDriver(new ChromeDriverService.Builder()
-                .usingDriverExecutable(chromedriver).usingAnyFreePort().withSilent(true).build(), options);
+        service = new ChromeDriverService.Builder()
+                .usingDriverExecutable(chromedriver).usingAnyFreePort().withSilent(true).build();
+        driver = new ChromeDriver(service, options);
         driver.manage().timeouts().setScriptTimeout(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
         Runtime.getRuntime().addShutdownHook(new Thread(driver::quit));
         try {
@@ -108,6 +116,40 @@ public final class Chrome {
         if (sessionCookie != null) {
             driver.manage().addCookie(new Cookie("JSESSIONID", sessionCookie));
         }
+    }
+
+    /**
+     * Sends a command of the Chrome DevTools Protocol, for what WebDriver cannot do. This version of Selenium has no
+     * method for it.
+     *
+     * @return the result of the command
+     */
+    public Map<?, ?> devTools(String command, Map<String, ?> parameters) {
+        try {
+            HttpURLConnection connection = (HttpURLConnection) new URL(service.getUrl(),
+                    "/session/" + driver.getSessionId() + "/goog/cdp/execute").openConnection();
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setDoOutput(true);
+            Map<String, Object> body = new HashMap<>();
+            body.put("cmd", command);
+            body.put("params", parameters);
+            try (OutputStream out = connection.getOutputStream()) {
+                new ObjectMapper().writeValue(out, body);
+            }
+            try (InputStream in = connection.getInputStream()) {
+                return (Map<?, ?>) new ObjectMapper().readValue(in, Map.class).get("value");
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Sets the size of the browser window. It is 1600 x 1200 at the start.
+     */
+    public void resize(int width, int height) {
+        driver.manage().window().setSize(new Dimension(width, height));
     }
 
     public String url() {

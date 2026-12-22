@@ -1,0 +1,117 @@
+<!--
+  Put into the head of every page by ThemeInitializer, so that the theme is set before the first paint.
+  The theme selector is in MenuLayout.html. The script has to run in every browser that Vaadin supports: ES5 only.
+-->
+<style>
+    /*
+      The dark theme: the dark palette of Lumo applies to [theme~="dark"], and these rules replace its colors with those of
+      GitHub Dimmed, from Primer Primitives (MIT license):
+      https://unpkg.com/@primer/primitives/dist/css/functional/themes/dark-dimmed.css
+
+      WCAG AA: where a color of that palette is below 4.5 : 1 on a surface it stands on, it is lighter or darker here,
+      with about the same hue. This concerns the muted, accent, danger and success colors, and the text on filled buttons,
+      which is white. The menu keeps the muted and the accent color as they are, and so does disabled text, which WCAG
+      exempts.
+    */
+    html[theme~="dark"] {
+        color-scheme: dark;
+        --radman-placeholder-opacity: 0.8;
+        color: #d1d7e0;
+        background-color: #212830;
+        --lumo-base-color: #212830;
+        --radman-raised-color: #2a313c;
+        --lumo-tint-5pct: rgba(205, 217, 229, 0.06);
+        --lumo-tint-10pct: rgba(205, 217, 229, 0.1);
+        --lumo-tint-20pct: rgba(205, 217, 229, 0.17);
+        --lumo-tint-30pct: rgba(205, 217, 229, 0.27);
+        --lumo-tint-40pct: rgba(205, 217, 229, 0.37);
+        --lumo-tint-50pct: rgba(205, 217, 229, 0.47);
+        --lumo-tint-60pct: rgba(205, 217, 229, 0.58);
+        --lumo-tint-70pct: rgba(205, 217, 229, 0.69);
+        --lumo-tint-80pct: rgba(205, 217, 229, 0.8);
+        --lumo-tint-90pct: rgba(205, 217, 229, 0.9);
+        --lumo-tint: #f0f6fc;
+        --lumo-header-text-color: #f0f6fc;
+        --lumo-body-text-color: #d1d7e0;
+        --lumo-secondary-text-color: #aab2bd;
+        --lumo-tertiary-text-color: #9ea7b3;
+        --lumo-disabled-text-color: #656c76;
+        --lumo-primary-color: #2c63b8;
+        --lumo-primary-color-50pct: rgba(44, 99, 184, 0.5);
+        --lumo-primary-color-10pct: rgba(44, 99, 184, 0.16);
+        --lumo-primary-text-color: #76b3f8;
+        --lumo-primary-contrast-color: #ffffff;
+        --lumo-error-color: #bd3631;
+        --lumo-error-color-50pct: rgba(189, 54, 49, 0.5);
+        --lumo-error-color-10pct: rgba(189, 54, 49, 0.1);
+        --lumo-error-text-color: #ff8a82;
+        --lumo-error-contrast-color: #ffffff;
+        --lumo-success-color: #2f7033;
+        --lumo-success-color-50pct: rgba(47, 112, 51, 0.5);
+        --lumo-success-color-10pct: rgba(47, 112, 51, 0.1);
+        --lumo-success-text-color: #6bc46d;
+        --lumo-success-contrast-color: #ffffff;
+        --radman-login-error-background: #c93c37;
+        --radman-menu-background: #151b23;
+        --radman-menu-highlight: #2a313c;
+        --radman-menu-text: #d1d7e0;
+        --radman-menu-secondary-text: #9198a1;
+        --radman-menu-separator: #3d444d;
+        --radman-menu-accent: #478be6;
+    }
+
+    /* Dialogs, drop-downs and notifications stand out from the page */
+    html[theme~="dark"] vaadin-dialog-overlay,
+    html[theme~="dark"] vaadin-combo-box-overlay,
+    html[theme~="dark"] vaadin-select-overlay,
+    html[theme~="dark"] vaadin-notification-card {
+        --lumo-base-color: var(--radman-raised-color);
+    }
+
+    /* Flow styles these two itself, in white */
+    html[theme~="dark"] .v-reconnect-dialog,
+    html[theme~="dark"] .v-system-error {
+        color: var(--lumo-body-text-color);
+        background-color: var(--radman-raised-color);
+    }
+</style>
+<script>
+    (function () {
+        var KEY = 'radman.theme';
+        var systemIsDark = window.matchMedia('(prefers-color-scheme: dark)');
+        var choice = 'system';
+        try {
+            var stored = window.localStorage.getItem(KEY);
+            if (stored === 'dark' || stored === 'light') {
+                choice = stored;
+            }
+        } catch (e) {
+            // Storage is blocked
+        }
+
+        function apply() {
+            if (choice === 'dark' || choice === 'system' && systemIsDark.matches) {
+                document.documentElement.setAttribute('theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('theme');
+            }
+        }
+
+        window.radmanTheme = {
+            get: function () {
+                return choice;
+            },
+            set: function (theme) {
+                choice = theme;
+                try {
+                    window.localStorage.setItem(KEY, theme);
+                } catch (e) {
+                    // The choice lasts until the page is left
+                }
+                apply();
+            }
+        };
+        systemIsDark.addListener(apply);
+        apply();
+    }());
+</script>

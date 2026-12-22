@@ -22,19 +22,21 @@ class NasToGroupStep extends WizardStep<NewEntityDto> {
     private static final String EXISTING_GROUP = "Existing group";
     private static final String NEW_GROUP = "New group";
 
+    private final NasService nasService;
     private final EntityCreationService creationService;
     private final RadioButtonGroup<String> choice = new RadioButtonGroup<>();
     private final ComboBox<String> existingGroup = new ComboBox<>("Group name");
     private final TextField newGroup = new TextField("Group name");
     private final Binder<NasGroupDto> existingGroupBinder = new BeanValidationBinder<>(NasGroupDto.class);
     private final Binder<NasGroupDto> newGroupBinder = new BeanValidationBinder<>(NasGroupDto.class);
+    private boolean groupsLoaded;
     private String nasName;
 
     NasToGroupStep(NasService nasService, EntityCreationService creationService) {
         super("Add NAS to group?");
+        this.nasService = nasService;
         this.creationService = creationService;
 
-        existingGroup.setItems(nasService.getNasGroupNames());
         existingGroupBinder.bind(existingGroup, "groupName");
         newGroup.setValueChangeMode(ValueChangeMode.EAGER);
         newGroupBinder.bind(newGroup, "groupName");
@@ -55,6 +57,11 @@ class NasToGroupStep extends WizardStep<NewEntityDto> {
 
     @Override
     protected void onEnter(NewEntityDto data) {
+        if (!groupsLoaded) {
+            // not in the constructor: the wizard shows an error only if it happens here
+            existingGroup.setItems(nasService.getNasGroupNames());
+            groupsLoaded = true;
+        }
         nasName = data.getNas().getNasName();
         // the error may be about another NAS name
         existingGroup.setInvalid(false);

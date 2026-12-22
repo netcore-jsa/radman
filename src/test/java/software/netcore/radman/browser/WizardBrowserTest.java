@@ -457,6 +457,37 @@ class WizardBrowserTest extends BrowserTest {
         assertThat(attributeRows("radcheck")).isEmpty();
     }
 
+    /** The step for the NAS group offers the existing groups, so it needs the Radius database before it is shown. */
+    @Test
+    void failureToLoadTheNasGroupsIsShownAndKeepsTheInput() {
+        openAsAdmin(Screen.USERS);
+        Dialog type = openWizard();
+        type.chooseRadioButton("User");
+
+        radius.execute("ALTER TABLE radhuntgroup RENAME TO hidden_table");
+        Dialog nas;
+        try {
+            type.chooseRadioButton("NAS");
+            type.click("Next");
+            nas = dialog("Create NAS");
+            nas.type("Name", "10.0.0.1");
+            nas.type("Secret", "s3cret");
+            nas.click("Next");
+            browser.eventually(() -> assertThat(dialog("Create NAS").text())
+                    .contains("Ooops, something went wrong, try again please"));
+        } finally {
+            radius.execute("ALTER TABLE hidden_table RENAME TO radhuntgroup");
+        }
+
+        nas.click("Next");
+        Dialog toGroup = dialog("Add NAS to group?");
+        toGroup.chooseRadioButton("Existing group");
+        toGroup.choose("Group name", "switches");
+        toGroup.finish("Finish");
+        assertThat(query(radius, "SELECT groupname FROM radhuntgroup WHERE nasipaddress = '10.0.0.1'"))
+                .containsExactly("switches");
+    }
+
     @Test
     void nameThatIsTakenInTheMeantimeLeadsBackToItsStep() {
         openAsAdmin(Screen.USERS);

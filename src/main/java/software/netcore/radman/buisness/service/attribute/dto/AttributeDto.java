@@ -26,6 +26,7 @@ public abstract class AttributeDto {
             "cannot be less than 2 and more than 64 characters", groups = Expensive.class)
     private String name;
 
+    @Length(max = 255, message = "Description length can be maximally 255 characters")
     private String description;
 
     private boolean sensitiveData;

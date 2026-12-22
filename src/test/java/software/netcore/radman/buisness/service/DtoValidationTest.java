@@ -160,6 +160,11 @@ class DtoValidationTest {
                 attribute.setName(text(valid));
                 assertThat(violations(attribute)).isEmpty();
             }
+            attribute.setDescription(text(255));
+            assertThat(violations(attribute)).isEmpty();
+            attribute.setDescription(text(256));
+            assertThat(violations(attribute)).containsExactly(
+                    "description: Description length can be maximally 255 characters");
         }
     }
 

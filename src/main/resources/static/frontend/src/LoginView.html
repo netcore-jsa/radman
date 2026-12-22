@@ -54,9 +54,11 @@
                     <vaadin-vertical-layout>
                         <h1>RadMan</h1>
                         <vaadin-label id="authenticationMessage">Incorrect username or password</vaadin-label>
-                        <vaadin-text-field id="username" name="username" on-value-changed="onValueChange"
+                        <vaadin-text-field id="username" name="username" autocomplete="username"
+                                           on-value-changed="onValueChange"
                                            on-keypress="onKeyPressed" autofocus></vaadin-text-field>
-                        <vaadin-password-field id="password" name="password" on-value-changed="onValueChange"
+                        <vaadin-password-field id="password" name="password" autocomplete="current-password"
+                                               on-value-changed="onValueChange"
                                                on-keypress="onKeyPressed"></vaadin-password-field>
                         <vaadin-button on-tap="login" theme="primary">
                             Login

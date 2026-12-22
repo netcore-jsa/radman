@@ -46,8 +46,8 @@ class ReadOnlyBrowserTest extends BrowserTest {
                         "Create", "Edit", "Delete", "Load from Radius"),
                 new Block(Screen.NAS, null, "Create", "Edit", "Delete"),
                 new Block(Screen.NAS_GROUPS, null, "Create", "Edit", "Delete"),
-                new Block(Screen.AUTH, "Authentication", "Assign attribute", "Delete"),
-                new Block(Screen.AUTH, "Authorization", "Assign attribute", "Delete"),
+                new Block(Screen.AUTH, "Authentication", "Assign attribute", "Clear attribute", "Delete"),
+                new Block(Screen.AUTH, "Authorization", "Assign attribute", "Clear attribute", "Delete"),
                 new Block(Screen.ACCOUNTING, null, "Set Acct Stop Time"),
                 new Block(Screen.USER_TO_GROUP, null, "Add user to group", "Remove user from group"));
     }

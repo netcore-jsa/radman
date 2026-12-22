@@ -4,6 +4,7 @@ import lombok.NonNull;
 import software.netcore.radman.buisness.service.attribute.AttributeService;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.auth.AuthService;
+import software.netcore.radman.buisness.service.auth.dto.AuthTarget;
 import software.netcore.radman.buisness.service.auth.dto.AuthorizationDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthorizationsDto;
 import software.netcore.radman.buisness.service.security.SecurityService;
@@ -44,6 +45,16 @@ public class AuthorizationGrid extends AuthGrid<AuthorizationsDto, Authorization
     @Override
     void deleteAssigment(String name, String type) {
         authService.deleteAuthorization(name, type);
+    }
+
+    @Override
+    int countAttributeRows(AuthTarget target, String name, String attribute) {
+        return authService.countAuthorization(target, name, attribute);
+    }
+
+    @Override
+    void clearAttribute(AuthTarget target, String name, String attribute) {
+        authService.clearAuthorization(target, name, attribute);
     }
 
 }

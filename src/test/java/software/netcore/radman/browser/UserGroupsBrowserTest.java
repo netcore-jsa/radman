@@ -145,6 +145,25 @@ class UserGroupsBrowserTest extends BrowserTest {
     }
 
     @Test
+    void groupThatWasRenamedInTheMeantimeIsShownInsteadOfDeleted() {
+        insertGroup("staff", "everybody");
+        insertRadGroupCheck("staff", "Class", ":=", "x");
+        openAsAdmin(Screen.USER_GROUPS);
+        section().select("Name", "staff");
+        section().click("Delete");
+        Dialog delete = dialog("Delete Radius group");
+        delete.setCheckbox("Remove from Radius", true);
+        radman.update("UPDATE radius_group SET name = 'employees'");
+
+        delete.finish("Delete");
+
+        expectGenericError();
+        section().expectColumn("Name", "employees");
+        assertThat(section().isEnabled("Delete")).isFalse();
+        assertThat(attributeRows("radgroupcheck")).containsExactly("staff Class := x");
+    }
+
+    @Test
     void deleteLeavesTheRadiusRecordsByDefault() {
         insertGroup("staff", "everybody");
         insertGroup("guests", "visitors");

@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -94,6 +95,25 @@ class RadiusUserServiceTest extends IntegrationTest {
         assertThatThrownBy(() -> service.deleteRadiusUser(john, true))
                 .isInstanceOf(EmptyResultDataAccessException.class);
         assertThat(attributeRows("radcheck")).hasSize(1);
+    }
+
+    /** The list of another administrator can still show the old name, which may belong to a new user by now. */
+    @Test
+    void userThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() {
+        RadiusUserDto shown = service.createRadiusUser(user("john", ""));
+        RadiusUserDto renamed = user("johnny", "");
+        renamed.setId(shown.getId());
+        service.updateRadiusUser(renamed);
+        service.createRadiusUser(user("john", "new"));
+        insertRadiusRowsOfUser("john");
+
+        assertThatThrownBy(() -> service.deleteRadiusUser(shown, true))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+
+        assertThat(userRows()).containsExactlyInAnyOrder("johnny ", "john new");
+        assertThat(attributeRows("radcheck")).hasSize(1);
+        assertThat(attributeRows("radreply")).hasSize(1);
+        assertThat(membershipRows()).hasSize(1);
     }
 
     @Test
@@ -210,6 +230,24 @@ class RadiusUserServiceTest extends IntegrationTest {
         assertThat(attributeRows("radgroupcheck")).containsExactly("guests Simultaneous-Use := 1");
         assertThat(attributeRows("radgroupreply")).containsExactly("guests Session-Timeout = 60");
         assertThat(membershipRows()).containsExactly("john guests");
+    }
+
+    @Test
+    void groupThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() {
+        RadiusGroupDto shown = service.createRadiusUsersGroup(group("staff", ""));
+        RadiusGroupDto renamed = group("employees", "");
+        renamed.setId(shown.getId());
+        service.updateRadiusUsersGroup(renamed);
+        service.createRadiusUsersGroup(group("staff", "new"));
+        insertRadiusRowsOfGroup("staff");
+
+        assertThatThrownBy(() -> service.deleteRadiusUsersGroup(shown, true))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+
+        assertThat(groupRows()).containsExactlyInAnyOrder("employees ", "staff new");
+        assertThat(attributeRows("radgroupcheck")).hasSize(1);
+        assertThat(attributeRows("radgroupreply")).hasSize(1);
+        assertThat(membershipRows()).hasSize(1);
     }
 
     @Test

@@ -210,6 +210,25 @@ class UsersBrowserTest extends BrowserTest {
     }
 
     @Test
+    void userThatWasRenamedInTheMeantimeIsShownInsteadOfDeleted() {
+        insertUser("alice", "first");
+        insertRadCheck("alice", "Class", ":=", "x");
+        openAsAdmin(Screen.USERS);
+        section().select("Username", "alice");
+        section().click("Delete");
+        Dialog delete = dialog("Delete Radius user");
+        delete.setCheckbox("Remove from Radius", true);
+        radman.update("UPDATE radius_user SET username = 'alice2'");
+
+        delete.finish("Delete");
+
+        expectGenericError();
+        section().expectColumn("Username", "alice2");
+        assertThat(section().isEnabled("Delete")).isFalse();
+        assertThat(attributeRows("radcheck")).containsExactly("alice Class := x");
+    }
+
+    @Test
     void deleteLeavesTheRadiusRecordsByDefault() {
         insertUser("alice", "first");
         insertUser("bob", "second");

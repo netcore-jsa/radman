@@ -51,7 +51,7 @@ class EntityCreationServiceTest extends IntegrationTest {
     private static final List<String> RADIUS_TABLES = asList(
             "nas", "radhuntgroup", "radusergroup", "radcheck", "radreply", "radgroupcheck", "radgroupreply");
 
-    private static final String CHANGE_IT_ON_AUTH_PAGE = "It can be changed on the Auth (AA) page.";
+    private static final String CHANGE_IT_ON_AUTH_PAGE = "Finish without it, then change it on the Auth (AA) page.";
 
     @Autowired
     private EntityCreationService service;

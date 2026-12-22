@@ -497,7 +497,7 @@ class WizardBrowserTest extends BrowserTest {
         attributes.click("Finish");
 
         browser.eventually(() -> assertThat(attributes.text()).contains("User john already has a value for"
-                + " Cleartext-Password in Radius. It can be changed on the Auth (AA) page."));
+                + " Cleartext-Password in Radius. Finish without it, then change it on the Auth (AA) page."));
         assertThat(everything()).isEqualTo(before);
     }
 

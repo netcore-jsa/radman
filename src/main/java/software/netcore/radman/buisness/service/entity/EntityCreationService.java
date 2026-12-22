@@ -168,7 +168,7 @@ public class EntityCreationService {
         if (exists) {
             throw new DuplicityException((target == AuthTarget.RADIUS_USER ? "User " : "Group ") + assignment.getName()
                     + " already has a value for " + assignment.getAttribute()
-                    + " in Radius. It can be changed on the Auth (AA) page.");
+                    + " in Radius. Finish without it, then change it on the Auth (AA) page.");
         }
     }
 

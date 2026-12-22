@@ -477,7 +477,7 @@ class WizardPathsBrowserTest extends BrowserTest {
         assign.type("Value", "new");
         assign.click("Assign");
         assign.expectErrors("Attribute: User john already has a value for Cleartext-Password in Radius."
-                + " It can be changed on the Auth (AA) page.");
+                + " Finish without it, then change it on the Auth (AA) page.");
         assign.finish("Cancel");
         section("Authorization").click("Add");
         assign = dialog("Assign authorization attribute");
@@ -486,7 +486,7 @@ class WizardPathsBrowserTest extends BrowserTest {
         assign.type("Value", "new");
         assign.click("Assign");
         assign.expectErrors("Attribute: User john already has a value for Reply-Message in Radius."
-                + " It can be changed on the Auth (AA) page.");
+                + " Finish without it, then change it on the Auth (AA) page.");
         assign.finish("Cancel");
         section("Authentication").click("Add");
         assign("authentication", "Calling-Station-Id", "==", "aa");
@@ -726,7 +726,7 @@ class WizardPathsBrowserTest extends BrowserTest {
 
         user.click("Next");
         user.expectErrors("Username: User bob already has a value for NT-Password in Radius."
-                + " It can be changed on the Auth (AA) page.");
+                + " Finish without it, then change it on the Auth (AA) page.");
 
         // the error is gone with the attribute it was about
         user.click("Previous");
@@ -744,7 +744,7 @@ class WizardPathsBrowserTest extends BrowserTest {
         group.type("Value", "new");
         group.click("Finish");
         group.expectErrors("Group name: Group guests already has a value for NT-Password in Radius."
-                + " It can be changed on the Auth (AA) page.");
+                + " Finish without it, then change it on the Auth (AA) page.");
         assertThat(query(radman, "SELECT name FROM radcheck_attribute")).doesNotContain("NT-Password");
         group.choose("Group name", "staff");
         group.expectErrors();

@@ -1,3 +1,32 @@
+= Version 1.0.3 =
+Features:
+  Added "Add" to the menu, a wizard that creates a NAS, NAS group, user, user group or attribute together with its groups, users and attribute values (#34, #37)
+  Failed deletes, loads from Radius and accounting changes now show an error message
+
+Fixes:
+  Fixed views being accessible without login (security fix)
+  Fixed read-only users being able to set the accounting stop time (security fix)
+  Fixed the one-time admin credentials staying valid after a local admin was created (security fix)
+  Fixed a cancelled edit changing the selected row, and a following delete with "Remove from Radius" using the changed name
+  Fixed partial deletes when removing a user, group or attribute from RadMan and Radius fails
+  Fixed losing the old value of an attribute when assigning a new one fails
+  Fixed missing entries and "Internal error" in dropdowns with more than 50 entries (#56)
+  Fixed "_" and "%" in names matching other names when checking for existing ones
+  Fixed search on the User groups view
+  Fixed session time on the Accounting view, which was 1000 times too small
+  Fixed realm always being empty on the Accounting view
+  Fixed last login time never being updated for LDAP users (#51)
+  Fixed Edit and Delete staying enabled after the selected row was deleted
+  Fixed "New system user" dialog opening with a previously entered password
+
+Other changes:
+  Updated to Spring Boot 2.1.18 and Vaadin 13.0.13
+
+Tickets closed by this release:
+  #34, #37, #51, #56
+
+
+
 = Version 1.0.2 =
 Features:
   Added default descending sorting for accounting records by acct start time (#28)

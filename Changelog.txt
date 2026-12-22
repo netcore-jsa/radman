@@ -1,6 +1,11 @@
 = Version 1.1.0 =
 Features:
   Added "Add" to the menu, a wizard that creates a NAS, NAS group, user, user group or attribute together with its groups, users and attribute values (#34, #37)
+  Added a dark theme, and a theme selector (dark, light, system) to the menu
+  Added "Clear attribute" to the Auth (AA) view, which removes one attribute from a user or group
+  Added selecting several rows on the User/Group view, also by a click on the row, and removing them from their groups at once
+  Added making an existing attribute sensitive in its edit dialog, which can not be undone
+  Password managers and browsers no longer offer to fill in fields outside of the login form
   Failed deletes of system users, loads from Radius, accounting changes and confirmed NAS changes now show an error message
 
 Fixes:
@@ -10,6 +15,7 @@ Fixes:
   Fixed the search on the NAS view finding secrets, which let read-only users guess them (security fix)
   Fixed a cancelled edit changing the selected row, and a following delete with "Remove from Radius" using the changed name
   Fixed "Remove from Radius" deleting the records of another user or group, if somebody else renamed the shown one in the meantime
+  Fixed a saved edit bringing back a record that somebody else deleted in the meantime. The save is now refused
   Fixed actions on a selected row that is hidden by the search. The search now clears the selection
   Fixed two quick clicks on "Create" creating a NAS or NAS group twice
   Fixed a too long description of an attribute being reported as an existing name
@@ -23,6 +29,7 @@ Fixes:
   Fixed last login time never being updated for LDAP users (#51)
   Fixed Edit and Delete staying enabled after the selected row was deleted
   Fixed "New system user" dialog opening with a previously entered password
+  Fixed the edit dialog of a NAS showing the port with decimals
 
 Other changes:
   Updated to Spring Boot 2.1.18 and Vaadin 13.0.13

@@ -37,7 +37,13 @@ const checkbox = (root, caption) => [...root.querySelectorAll('vaadin-checkbox')
 
 const fields = root => [...root.querySelectorAll('*')].filter(e => e.label && 'invalid' in e && shown(e));
 
-const field = (root, label) => fields(root).find(f => f.label === label) || null;
+const field = (root, label) => {
+    const found = fields(root).find(f => f.label === label);
+    if (!found) {
+        throw new Error(`No field '${label}', only: ${fields(root).map(f => f.label).join()}`);
+    }
+    return found;
+};
 
 const fieldInput = f => f.inputElement || f.focusElement;
 

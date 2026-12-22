@@ -70,6 +70,13 @@ public class Dialog {
         if (!openOptions().contains(option)) {
             browser.replaceText(FIELD + "return fieldInput(f)", option, title, label);
         }
+        pickOption(label, option);
+    }
+
+    /**
+     * Picks an entry that is on the screen, of the open combo box or select.
+     */
+    public void pickOption(String label, String option) {
         browser.click("const o = options().find(o => o.label === arguments[0]); return o ? o.element : null", option);
         browser.eventually(() -> assertThat(value(label)).as("field '%s'", label).isEqualTo(option));
         browser.eventually(() -> assertThat(openOptions()).as("open options").isEmpty());
@@ -89,6 +96,14 @@ public class Dialog {
      */
     public List<String> openOptions() {
         return browser.js("return options().map(o => o.label || '')");
+    }
+
+    /**
+     * Scrolls the open combo box until the entry with the given position is on the screen.
+     */
+    public void scrollOptionsTo(String label, int index) {
+        browser.js(FIELD + "f.$.overlay._selector.scrollToIndex(arguments[2])", title, label, index);
+        browser.settle();
     }
 
     /**

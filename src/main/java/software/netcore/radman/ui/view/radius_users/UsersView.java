@@ -212,7 +212,8 @@ public class UsersView extends VerticalLayout {
         @Override
         Button getConfirmBtn() {
             return new Button("Create", event -> {
-                if (userForm.isValid()) {
+                // the second of two quick clicks arrives after the dialog was closed
+                if (isOpened() && userForm.isValid()) {
                     try {
                         RadiusUserDto dto = userService.createRadiusUser(userForm.getBean());
                         creationListener.onCreated(this, dto);

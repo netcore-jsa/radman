@@ -200,7 +200,8 @@ public class NasGroupsView extends VerticalLayout {
         Button getConfirmBtn() {
             return new Button("Create", event -> {
                 NasGroupDto dto = new NasGroupDto();
-                if (binder.writeBeanIfValid(dto)) {
+                // the second of two quick clicks arrives after the dialog was closed
+                if (isOpened() && binder.writeBeanIfValid(dto)) {
                     try {
                         dto = nasService.createNasGroup(dto);
                         creationListener.onCreated(this, dto);

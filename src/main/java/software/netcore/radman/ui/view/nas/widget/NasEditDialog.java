@@ -7,12 +7,13 @@ import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import lombok.extern.slf4j.Slf4j;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.nas.NasService;
 import software.netcore.radman.buisness.service.nas.dto.NasDto;
 import software.netcore.radman.ui.UpdateListener;
 import software.netcore.radman.ui.component.ConfirmationDialog;
-import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.BeanCopy;
+import software.netcore.radman.ui.support.SaveFailure;
 
 import java.util.Objects;
 
@@ -23,6 +24,7 @@ public class NasEditDialog extends Dialog {
 
     private final NasService nasService;
     private final UpdateListener<NasDto> updateListener;
+    private final Runnable deletedListener;
     private final ConfirmationDialog confirmationDialog;
     private final NasForm nasForm;
 
@@ -30,9 +32,11 @@ public class NasEditDialog extends Dialog {
     private NasDto original;
 
     public NasEditDialog(NasService nasService,
-                         UpdateListener<NasDto> updateListener) {
+                         UpdateListener<NasDto> updateListener,
+                         Runnable deletedListener) {
         this.nasService = nasService;
         this.updateListener = updateListener;
+        this.deletedListener = deletedListener;
 
         nasForm = new NasForm();
 
@@ -67,8 +71,7 @@ public class NasEditDialog extends Dialog {
                                 saveNas(dto);
                             } catch (Exception e) {
                                 log.warn("Failed to update NAS. Reason = '{}'", e.getMessage());
-                                ErrorNotification.show("Error",
-                                        "Ooops, something went wrong, try again please");
+                                SaveFailure.show(e, this::onDeleted);
                             }
                         });
                         confirmationDialog.setOpened(true);
@@ -78,8 +81,7 @@ public class NasEditDialog extends Dialog {
                     setOpened(false);
                 } catch (Exception e) {
                     log.warn("Failed to update NAS. Reason = '{}'", e.getMessage());
-                    ErrorNotification.show("Error",
-                            "Ooops, something went wrong, try again please");
+                    SaveFailure.show(e, this::onDeleted);
                 }
             }
         });
@@ -92,7 +94,12 @@ public class NasEditDialog extends Dialog {
         nasForm.setBean(BeanCopy.of(dto));
     }
 
-    private void saveNas(NasDto dto) {
+    private void onDeleted() {
+        setOpened(false);
+        deletedListener.run();
+    }
+
+    private void saveNas(NasDto dto) throws NotFoundException {
         dto = nasService.updateNas(dto);
         BeanCopy.copy(dto, original);
         updateListener.onUpdated(this, original);

@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.user.system.dto.AuthProviderDto;
 import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
 import software.netcore.radman.buisness.service.user.system.dto.SystemUserDto;
@@ -57,7 +58,7 @@ class SystemUserServiceTest extends IntegrationTest {
     }
 
     @Test
-    void changingRoleOfListedUserKeepsPasswordAndLastLogin() {
+    void changingRoleOfListedUserKeepsPasswordAndLastLogin() throws NotFoundException {
         service.createSystemUser(local("admin", "Passw0rd1", RoleDto.ADMIN));
         radman.update("UPDATE system_user SET last_login_time = 1500000000");
         Object passwordBefore = row("admin").get("password");

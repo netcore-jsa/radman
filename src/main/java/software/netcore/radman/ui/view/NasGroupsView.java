@@ -22,6 +22,7 @@ import com.vaadin.flow.router.Route;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.nas.NasService;
 import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.buisness.service.security.SecurityService;
@@ -33,6 +34,7 @@ import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.support.Filter;
+import software.netcore.radman.ui.support.SaveFailure;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -79,7 +81,10 @@ public class NasGroupsView extends VerticalLayout {
         NasGroupCreateDialog createDialog = new NasGroupCreateDialog(nasService,
                 (source, bean) -> grid.getDataProvider().refreshAll());
         NasGroupEditDialog editDialog = new NasGroupEditDialog(nasService,
-                (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                    grid.deselectAll();
+                    grid.getDataProvider().refreshAll();
+                });
         ConfirmationDialog deleteDialog = new ConfirmationDialog("400px");
         deleteDialog.setTitle("Delete NAS group");
         deleteDialog.setConfirmButtonCaption("Delete");
@@ -225,13 +230,16 @@ public class NasGroupsView extends VerticalLayout {
     static class NasGroupEditDialog extends NasGroupFormDialog {
 
         private final UpdateListener<NasGroupDto> updateListener;
+        private final Runnable deletedListener;
         private final ConfirmationDialog confirmationDialog;
         private String originIpAddress;
         private NasGroupDto original;
 
-        NasGroupEditDialog(NasService nasService, UpdateListener<NasGroupDto> updateListener) {
+        NasGroupEditDialog(NasService nasService, UpdateListener<NasGroupDto> updateListener,
+                           Runnable deletedListener) {
             super(nasService);
             this.updateListener = updateListener;
+            this.deletedListener = deletedListener;
 
             confirmationDialog = new ConfirmationDialog();
             confirmationDialog.setTitle("Confirm NAS group change");
@@ -258,8 +266,7 @@ public class NasGroupsView extends VerticalLayout {
                                     saveNasGroup(dto);
                                 } catch (Exception e) {
                                     log.warn("Failed to update NAS group. Reason = '{}'", e.getMessage());
-                                    ErrorNotification.show("Error",
-                                            "Ooops, something went wrong, try again please");
+                                    SaveFailure.show(e, this::onDeleted);
                                 }
                             });
                             confirmationDialog.setOpened(true);
@@ -269,8 +276,7 @@ public class NasGroupsView extends VerticalLayout {
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update NAS group. Reason = '{}'", e.getMessage());
-                        ErrorNotification.show("Error",
-                                "Ooops, something went wrong, try again please");
+                        SaveFailure.show(e, this::onDeleted);
                     }
                 }
             });
@@ -283,7 +289,12 @@ public class NasGroupsView extends VerticalLayout {
             binder.setBean(BeanCopy.of(dto));
         }
 
-        private void saveNasGroup(NasGroupDto dto) {
+        private void onDeleted() {
+            setOpened(false);
+            deletedListener.run();
+        }
+
+        private void saveNasGroup(NasGroupDto dto) throws NotFoundException {
             nasService.updateNasGroup(dto);
             BeanCopy.copy(dto, original);
             updateListener.onUpdated(this, original);

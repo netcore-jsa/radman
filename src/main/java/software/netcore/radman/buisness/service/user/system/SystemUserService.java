@@ -10,7 +10,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.user.system.dto.SystemUserDto;
 import software.netcore.radman.data.internal.entity.AuthProvider;
 import software.netcore.radman.data.internal.entity.QSystemUser;
@@ -42,7 +44,10 @@ public class SystemUserService {
         return conversionService.convert(systemUser, SystemUserDto.class);
     }
 
-    public SystemUserDto updateSystemUser(@NonNull SystemUserDto systemUserDto) {
+    @Transactional
+    public SystemUserDto updateSystemUser(@NonNull SystemUserDto systemUserDto) throws NotFoundException {
+        systemUserRepo.findById(systemUserDto.getId())
+                .orElseThrow(() -> new NotFoundException("System user not found"));
         SystemUser systemUser = conversionService.convert(systemUserDto, SystemUser.class);
         systemUser = systemUserRepo.save(systemUser);
         return conversionService.convert(systemUser, SystemUserDto.class);

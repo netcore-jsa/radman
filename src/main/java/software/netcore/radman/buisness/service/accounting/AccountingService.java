@@ -8,6 +8,7 @@ import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.accounting.dto.AccountingDto;
@@ -32,6 +33,7 @@ public class AccountingService {
     private final RadAcctRepo radAcctRepo;
     private final ConversionService conversionService;
 
+    @Transactional("txRadius")
     public AccountingDto setAcctStopTime(@NonNull AccountingDto accountingDto, Date acctStopTime)
             throws NotFoundException {
         Optional<RadAcct> optional = radAcctRepo.findById(accountingDto.getRadAcctId());

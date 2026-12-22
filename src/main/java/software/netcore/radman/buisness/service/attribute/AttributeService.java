@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
 import software.netcore.radman.buisness.service.attribute.dto.AuthenticationAttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AuthorizationAttributeDto;
@@ -85,9 +86,14 @@ public class AttributeService {
      * A sensitive attribute stays sensitive, whatever the DTO says: it may have been read before the flag was set.
      */
     @Transactional
-    public AuthenticationAttributeDto updateAuthenticationAttribute(@NotNull AuthenticationAttributeDto attributeDto) {
+    public AuthenticationAttributeDto updateAuthenticationAttribute(@NotNull AuthenticationAttributeDto attributeDto)
+            throws NotFoundException {
+        RadCheckAttribute stored = checkAttributeRepo.findById(attributeDto.getId())
+                .orElseThrow(() -> new NotFoundException("Attribute not found"));
+        // read before the conversion: saving copies the new values into the stored entity
+        boolean sensitive = stored.isSensitiveData();
         RadCheckAttribute attribute = conversionService.convert(attributeDto, RadCheckAttribute.class);
-        if (checkAttributeRepo.findById(attribute.getId()).map(RadCheckAttribute::isSensitiveData).orElse(false)) {
+        if (sensitive) {
             attribute.setSensitiveData(true);
         }
         attribute = checkAttributeRepo.save(attribute);
@@ -98,9 +104,14 @@ public class AttributeService {
      * A sensitive attribute stays sensitive, whatever the DTO says: it may have been read before the flag was set.
      */
     @Transactional
-    public AuthorizationAttributeDto updateAuthorizationAttribute(@NonNull AuthorizationAttributeDto attributeDto) {
+    public AuthorizationAttributeDto updateAuthorizationAttribute(@NonNull AuthorizationAttributeDto attributeDto)
+            throws NotFoundException {
+        RadReplyAttribute stored = replyAttributeRepo.findById(attributeDto.getId())
+                .orElseThrow(() -> new NotFoundException("Attribute not found"));
+        // read before the conversion: saving copies the new values into the stored entity
+        boolean sensitive = stored.isSensitiveData();
         RadReplyAttribute attribute = conversionService.convert(attributeDto, RadReplyAttribute.class);
-        if (replyAttributeRepo.findById(attribute.getId()).map(RadReplyAttribute::isSensitiveData).orElse(false)) {
+        if (sensitive) {
             attribute.setSensitiveData(true);
         }
         attribute = replyAttributeRepo.save(attribute);

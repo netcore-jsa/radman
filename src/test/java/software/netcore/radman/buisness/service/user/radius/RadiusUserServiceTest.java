@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import software.netcore.radman.buisness.exception.DuplicityException;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.dto.LoadingResult;
 import software.netcore.radman.buisness.service.user.radius.dto.RadiusGroupDto;
 import software.netcore.radman.buisness.service.user.radius.dto.RadiusGroupFilter;
@@ -37,7 +38,7 @@ class RadiusUserServiceTest extends IntegrationTest {
     // users
 
     @Test
-    void userIsCreatedAndUpdated() {
+    void userIsCreatedAndUpdated() throws NotFoundException {
         RadiusUserDto created = service.createRadiusUser(user("john", "first"));
         assertThat(created.getId()).isNotNull();
         assertThat(userRows()).containsExactly("john first");
@@ -101,7 +102,7 @@ class RadiusUserServiceTest extends IntegrationTest {
 
     /** The list of another administrator can still show the old name, which may belong to a new user by now. */
     @Test
-    void userThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() {
+    void userThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() throws NotFoundException {
         RadiusUserDto shown = service.createRadiusUser(user("john", ""));
         RadiusUserDto renamed = user("johnny", "");
         renamed.setId(shown.getId());
@@ -186,7 +187,7 @@ class RadiusUserServiceTest extends IntegrationTest {
     // groups
 
     @Test
-    void groupIsCreatedAndUpdated() {
+    void groupIsCreatedAndUpdated() throws NotFoundException {
         RadiusGroupDto created = service.createRadiusUsersGroup(group("staff", "first"));
         assertThat(created.getId()).isNotNull();
         assertThat(groupRows()).containsExactly("staff first");
@@ -235,7 +236,7 @@ class RadiusUserServiceTest extends IntegrationTest {
     }
 
     @Test
-    void groupThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() {
+    void groupThatWasRenamedInTheMeantimeIsNotDeletedFromRadius() throws NotFoundException {
         RadiusGroupDto shown = service.createRadiusUsersGroup(group("staff", ""));
         RadiusGroupDto renamed = group("employees", "");
         renamed.setId(shown.getId());

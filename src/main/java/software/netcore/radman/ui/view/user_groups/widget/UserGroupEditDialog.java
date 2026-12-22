@@ -11,8 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import software.netcore.radman.buisness.service.user.radius.RadiusUserService;
 import software.netcore.radman.buisness.service.user.radius.dto.RadiusGroupDto;
 import software.netcore.radman.ui.UpdateListener;
-import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.BeanCopy;
+import software.netcore.radman.ui.support.SaveFailure;
 
 @Slf4j
 public class UserGroupEditDialog extends Dialog {
@@ -22,14 +22,18 @@ public class UserGroupEditDialog extends Dialog {
     private final RadiusUserService radiusUserService;
     private final UpdateListener<RadiusGroupDto> updateListener;
 
+    private final Runnable deletedListener;
+
     private final UserGroupsForm userGroupsForm;
 
     private RadiusGroupDto original;
 
     public UserGroupEditDialog(@NonNull RadiusUserService radiusUserService,
-                               @NonNull UpdateListener<RadiusGroupDto> updateListener) {
+                               @NonNull UpdateListener<RadiusGroupDto> updateListener,
+                               @NonNull Runnable deletedListener) {
         this.radiusUserService = radiusUserService;
         this.updateListener = updateListener;
+        this.deletedListener = deletedListener;
 
         userGroupsForm = new UserGroupsForm();
         userGroupsForm.setBean(new RadiusGroupDto());
@@ -56,8 +60,10 @@ public class UserGroupEditDialog extends Dialog {
                     setOpened(false);
                 } catch (Exception e) {
                     log.warn("Failed to update Radius group. Reason = '{}'", e.getMessage());
-                    ErrorNotification.show("Error",
-                            "Ooops, something went wrong, try again please");
+                    SaveFailure.show(e, () -> {
+                        setOpened(false);
+                        deletedListener.run();
+                    });
                 }
             }
         });

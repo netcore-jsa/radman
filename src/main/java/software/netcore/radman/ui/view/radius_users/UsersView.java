@@ -34,6 +34,7 @@ import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
 import software.netcore.radman.ui.support.BeanCopy;
+import software.netcore.radman.ui.support.SaveFailure;
 import software.netcore.radman.ui.view.radius_users.widget.RadiusUserForm;
 
 import java.util.Objects;
@@ -80,7 +81,10 @@ public class UsersView extends VerticalLayout {
         UserCreationDialog creationDialog = new UserCreationDialog(
                 (source, bean) -> grid.getDataProvider().refreshAll());
         UserEditDialog editDialog = new UserEditDialog(
-                (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                    grid.deselectAll();
+                    grid.getDataProvider().refreshAll();
+                });
 
         Checkbox removeFromRadius = new Checkbox("Remove from Radius");
         ConfirmationDialog deleteDialog = new ConfirmationDialog("400px");
@@ -237,10 +241,12 @@ public class UsersView extends VerticalLayout {
     private class UserEditDialog extends UserFormDialog {
 
         private final UpdateListener<RadiusUserDto> updateListener;
+        private final Runnable deletedListener;
         private RadiusUserDto original;
 
-        UserEditDialog(UpdateListener<RadiusUserDto> updateListener) {
+        UserEditDialog(UpdateListener<RadiusUserDto> updateListener, Runnable deletedListener) {
             this.updateListener = updateListener;
+            this.deletedListener = deletedListener;
         }
 
         @Override
@@ -259,8 +265,10 @@ public class UsersView extends VerticalLayout {
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update Radius user. Reason = '{}'", e.getMessage());
-                        ErrorNotification.show("Error",
-                                "Ooops, something went wrong, try again please");
+                        SaveFailure.show(e, () -> {
+                            setOpened(false);
+                            deletedListener.run();
+                        });
                     }
                 }
             });

@@ -92,7 +92,10 @@ public class SystemUsersView extends VerticalLayout {
             SystemUserCreationDialog createDialog = new SystemUserCreationDialog(service,
                     (source, bean) -> grid.getDataProvider().refreshAll());
             SystemUserEditDialog editDialog = new SystemUserEditDialog(service,
-                    (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                    (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                        grid.deselectAll();
+                        grid.getDataProvider().refreshAll();
+                    });
             ConfirmationDialog deleteDialog = new ConfirmationDialog();
             deleteDialog.setTitle("Delete system user");
             deleteDialog.setConfirmButtonCaption("Confirm");

@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.nas.dto.NasDto;
 import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.data.radius.entity.Nas;
@@ -47,7 +48,9 @@ public class NasService {
         return conversionService.convert(radHuntGroup, NasGroupDto.class);
     }
 
-    public NasDto updateNas(@NonNull NasDto nasDto) {
+    @Transactional("txRadius")
+    public NasDto updateNas(@NonNull NasDto nasDto) throws NotFoundException {
+        nasRepo.findById(nasDto.getId()).orElseThrow(() -> new NotFoundException("NAS not found"));
         Nas nasUpdate = conversionService.convert(nasDto, Nas.class);
         nasUpdate = nasRepo.save(nasUpdate);
         return conversionService.convert(nasUpdate, NasDto.class);
@@ -57,7 +60,10 @@ public class NasService {
         return nasRepo.existsByNasName(name);
     }
 
-    public NasGroupDto updateNasGroup(@NonNull NasGroupDto nasGroupDto) {
+    @Transactional("txRadius")
+    public NasGroupDto updateNasGroup(@NonNull NasGroupDto nasGroupDto) throws NotFoundException {
+        radHuntGroupRepo.findById(nasGroupDto.getId())
+                .orElseThrow(() -> new NotFoundException("NAS group record not found"));
         RadHuntGroup radHuntGroup = conversionService.convert(nasGroupDto, RadHuntGroup.class);
         radHuntGroup = radHuntGroupRepo.save(radHuntGroup);
         return conversionService.convert(radHuntGroup, NasGroupDto.class);

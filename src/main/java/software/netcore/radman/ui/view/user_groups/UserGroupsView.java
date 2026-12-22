@@ -74,7 +74,10 @@ public class UserGroupsView extends VerticalLayout {
         UserGroupCreationDialog creationDialog = new UserGroupCreationDialog(service,
                 (source, bean) -> grid.getDataProvider().refreshAll());
         UserGroupEditDialog editDialog = new UserGroupEditDialog(service,
-                (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                    grid.deselectAll();
+                    grid.getDataProvider().refreshAll();
+                });
 
         Checkbox removeFromRadius = new Checkbox("Remove from Radius");
         ConfirmationDialog deleteDialog = new ConfirmationDialog("400px");

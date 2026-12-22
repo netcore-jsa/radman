@@ -92,7 +92,10 @@ public class NasView extends VerticalLayout {
         });
 
         NasEditDialog nasEditDialog = new NasEditDialog(nasService,
-                (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                    grid.deselectAll();
+                    grid.getDataProvider().refreshAll();
+                });
         NasCreateDialog nasCreateDialog = new NasCreateDialog(nasService,
                 (source, bean) -> grid.getDataProvider().refreshAll());
 

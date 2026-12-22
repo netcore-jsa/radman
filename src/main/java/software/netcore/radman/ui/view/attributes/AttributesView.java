@@ -24,6 +24,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.vaadin.artur.spring.dataprovider.SpringDataProviderBuilder;
+import software.netcore.radman.buisness.exception.NotFoundException;
 import software.netcore.radman.buisness.service.attribute.AttributeService;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
@@ -39,6 +40,7 @@ import software.netcore.radman.ui.menu.MenuTemplate;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
 import software.netcore.radman.ui.support.BeanCopy;
+import software.netcore.radman.ui.support.SaveFailure;
 import software.netcore.radman.ui.view.attributes.widget.AttributeForm;
 import software.netcore.radman.ui.view.attributes.widget.SensitiveDataWarning;
 
@@ -199,7 +201,10 @@ public class AttributesView extends VerticalLayout {
             creationDialog = new AuthenticationAttributeCreationDialog(attributeService,
                     (source, bean) -> grid.getDataProvider().refreshAll());
             editDialog = new AuthenticationAttributeEditDialog(attributeService,
-                    (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                    (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                        grid.deselectAll();
+                        grid.getDataProvider().refreshAll();
+                    });
         }
 
         @Override
@@ -254,7 +259,10 @@ public class AttributesView extends VerticalLayout {
             creationDialog = new AuthorizationAttributeCreationDialog(attributeService,
                     (source, bean) -> grid.getDataProvider().refreshAll());
             editDialog = new AuthorizationAttributeEditDialog(attributeService,
-                    (source, bean) -> grid.getDataProvider().refreshItem(bean));
+                    (source, bean) -> grid.getDataProvider().refreshItem(bean), () -> {
+                        grid.deselectAll();
+                        grid.getDataProvider().refreshAll();
+                    });
         }
 
         @Override
@@ -420,12 +428,15 @@ public class AttributesView extends VerticalLayout {
         final AttributeService attributeService;
         final Binder<T> binder;
         private T original;
+        private final Runnable deletedListener;
         private final Checkbox sensitive = new Checkbox("Sensitive");
         private final SensitiveDataWarning sensitiveDataWarning = new SensitiveDataWarning("Making an attribute");
         private final Div sensitiveDataWarningSlot = new Div();
 
-        AttributeEditDialog(AttributeService attributeService, UpdateListener<T> updateListener) {
+        AttributeEditDialog(AttributeService attributeService, UpdateListener<T> updateListener,
+                            Runnable deletedListener) {
             this.attributeService = attributeService;
+            this.deletedListener = deletedListener;
 
             FormLayout formLayout = new FormLayout();
             formLayout.add(new H3(getDialogTitle()));
@@ -450,8 +461,10 @@ public class AttributesView extends VerticalLayout {
                         setOpened(false);
                     } catch (Exception e) {
                         log.warn("Failed to update attribute. Reason = '{}'", e.getMessage());
-                        ErrorNotification.show("Error",
-                                "Ooops, something went wrong, try again please");
+                        SaveFailure.show(e, () -> {
+                            setOpened(false);
+                            deletedListener.run();
+                        });
                     }
                 }
             });
@@ -475,7 +488,7 @@ public class AttributesView extends VerticalLayout {
 
         abstract String getDialogTitle();
 
-        abstract T save(T attributeDto);
+        abstract T save(T attributeDto) throws NotFoundException;
 
         void edit(T attributeDto) {
             setOpened(true);
@@ -498,8 +511,9 @@ public class AttributesView extends VerticalLayout {
     private class AuthorizationAttributeEditDialog extends AttributeEditDialog<AuthorizationAttributeDto> {
 
         AuthorizationAttributeEditDialog(AttributeService attributeService,
-                                         UpdateListener<AuthorizationAttributeDto> updateListener) {
-            super(attributeService, updateListener);
+                                         UpdateListener<AuthorizationAttributeDto> updateListener,
+                                         Runnable deletedListener) {
+            super(attributeService, updateListener, deletedListener);
         }
 
         @Override
@@ -513,7 +527,7 @@ public class AttributesView extends VerticalLayout {
         }
 
         @Override
-        AuthorizationAttributeDto save(AuthorizationAttributeDto attributeDto) {
+        AuthorizationAttributeDto save(AuthorizationAttributeDto attributeDto) throws NotFoundException {
             return attributeService.updateAuthorizationAttribute(attributeDto);
         }
 
@@ -522,8 +536,9 @@ public class AttributesView extends VerticalLayout {
     private class AuthenticationAttributeEditDialog extends AttributeEditDialog<AuthenticationAttributeDto> {
 
         AuthenticationAttributeEditDialog(AttributeService attributeService,
-                                          UpdateListener<AuthenticationAttributeDto> updateListener) {
-            super(attributeService, updateListener);
+                                          UpdateListener<AuthenticationAttributeDto> updateListener,
+                                          Runnable deletedListener) {
+            super(attributeService, updateListener, deletedListener);
         }
 
         @Override
@@ -537,7 +552,7 @@ public class AttributesView extends VerticalLayout {
         }
 
         @Override
-        AuthenticationAttributeDto save(AuthenticationAttributeDto attributeDto) {
+        AuthenticationAttributeDto save(AuthenticationAttributeDto attributeDto) throws NotFoundException {
             return attributeService.updateAuthenticationAttribute(attributeDto);
         }
 

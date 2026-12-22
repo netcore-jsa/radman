@@ -14,6 +14,8 @@ import software.netcore.radman.buisness.service.auth.dto.RadiusOp;
 import software.netcore.radman.support.IntegrationTest;
 import software.netcore.radman.ui.support.Filter;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -82,6 +84,82 @@ class AuthServiceTest extends IntegrationTest {
                 "john Expiration := kept", "jane Password := kept", "john Password == new");
         assertThat(attributeRows("radgroupcheck")).containsExactly(
                 "guests Password := kept", "staff Password == new");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void clearingAnAuthenticationAttributeRemovesAllItsRowsOfThatUserOrGroupOnly(AuthTarget target) {
+        insertRowsAroundTheClearedOnes();
+
+        assertThat(service.countAuthentication(target, "jo_n", "Pass%")).isEqualTo(2);
+        service.clearAuthentication(target, "jo_n", "Pass%");
+
+        assertOnlyTheTwoRowsAreGone(target == AuthTarget.RADIUS_USER ? "radcheck" : "radgroupcheck");
+    }
+
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void clearingAnAuthorizationAttributeRemovesAllItsRowsOfThatUserOrGroupOnly(AuthTarget target) {
+        insertRowsAroundTheClearedOnes();
+
+        assertThat(service.countAuthorization(target, "jo_n", "Pass%")).isEqualTo(2);
+        service.clearAuthorization(target, "jo_n", "Pass%");
+
+        assertOnlyTheTwoRowsAreGone(target == AuthTarget.RADIUS_USER ? "radreply" : "radgroupreply");
+    }
+
+    /**
+     * MySQL compares without case, while the grid shows "john" and "John" as two rows.
+     */
+    @ParameterizedTest
+    @EnumSource(AuthTarget.class)
+    void clearingKeepsRowsInAnotherCaseAlsoIfTheDatabaseIgnoresCase(AuthTarget target) {
+        for (String[] row : new String[][]{{"john", "Password"}, {"John", "Password"}, {"john", "password"}}) {
+            insertRadCheck(row[0], row[1], ":=", "a");
+            insertRadGroupCheck(row[0], row[1], ":=", "a");
+            insertRadReply(row[0], row[1], ":=", "a");
+            insertRadGroupReply(row[0], row[1], ":=", "a");
+        }
+        radius.execute("SET DATABASE COLLATION SQL_TEXT_UCC");
+        try {
+            assertThat(service.countAuthentication(target, "john", "Password")).isEqualTo(1);
+            assertThat(service.countAuthorization(target, "john", "Password")).isEqualTo(1);
+            service.clearAuthentication(target, "john", "Password");
+            service.clearAuthorization(target, "john", "Password");
+        } finally {
+            radius.execute("SET DATABASE COLLATION SQL_TEXT");
+        }
+
+        boolean user = target == AuthTarget.RADIUS_USER;
+        for (String table : new String[]{user ? "radcheck" : "radgroupcheck", user ? "radreply" : "radgroupreply"}) {
+            assertThat(attributeRows(table)).containsExactlyInAnyOrder("John Password := a", "john password := a");
+        }
+    }
+
+    /**
+     * In all four tables two rows to be cleared, and around them rows of other names and attributes. The name and the
+     * attribute to clear contain characters that are wildcards in a pattern.
+     */
+    private void insertRowsAroundTheClearedOnes() {
+        for (String[] row : new String[][]{{"jo_n", "Pass%"}, {"jo_n", "Pass%"}, {"john", "Pass%"},
+                {"jo_n", "Password"}, {"jo_n", "Unknown"}}) {
+            insertRadCheck(row[0], row[1], ":=", "a");
+            insertRadGroupCheck(row[0], row[1], ":=", "a");
+            insertRadReply(row[0], row[1], ":=", "a");
+            insertRadGroupReply(row[0], row[1], ":=", "a");
+        }
+    }
+
+    private void assertOnlyTheTwoRowsAreGone(String clearedTable) {
+        for (String table : new String[]{"radcheck", "radgroupcheck", "radreply", "radgroupreply"}) {
+            List<String> expected = new ArrayList<>(Arrays.asList(
+                    "john Pass% := a", "jo_n Password := a", "jo_n Unknown := a"));
+            if (!table.equals(clearedTable)) {
+                expected.add("jo_n Pass% := a");
+                expected.add("jo_n Pass% := a");
+            }
+            assertThat(attributeRows(table)).as(table).containsExactlyInAnyOrderElementsOf(expected);
+        }
     }
 
     @Test

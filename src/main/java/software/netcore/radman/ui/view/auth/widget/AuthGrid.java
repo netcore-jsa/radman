@@ -12,6 +12,7 @@ import com.vaadin.flow.function.ValueProvider;
 import lombok.extern.slf4j.Slf4j;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.auth.dto.AuthDto;
+import software.netcore.radman.buisness.service.auth.dto.AuthTarget;
 import software.netcore.radman.buisness.service.auth.dto.AuthsDto;
 import software.netcore.radman.buisness.service.security.SecurityService;
 import software.netcore.radman.buisness.service.user.system.dto.RoleDto;
@@ -19,9 +20,11 @@ import software.netcore.radman.ui.component.ConfirmationDialog;
 import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.support.Filter;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AuthGrid<T extends AuthsDto, U extends AuthDto> extends Div {
@@ -65,9 +68,15 @@ public abstract class AuthGrid<T extends AuthsDto, U extends AuthDto> extends Di
             });
         });
         deleteBtn.setEnabled(false);
+        Button clearBtn = new Button("Clear attribute", event ->
+                grid.getSelectionModel().getFirstSelectedItem().ifPresent(this::startClearing));
+        clearBtn.setEnabled(false);
 
-        grid.asSingleSelect().addValueChangeListener(event ->
-                deleteBtn.setEnabled(Objects.nonNull(event.getValue()) && role == RoleDto.ADMIN));
+        grid.asSingleSelect().addValueChangeListener(event -> {
+            boolean enabled = Objects.nonNull(event.getValue()) && role == RoleDto.ADMIN;
+            clearBtn.setEnabled(enabled);
+            deleteBtn.setEnabled(enabled);
+        });
 
         TextField search = new TextField(event -> {
             filter.setSearchText(event.getValue());
@@ -81,10 +90,25 @@ public abstract class AuthGrid<T extends AuthsDto, U extends AuthDto> extends Di
         horizontalLayout.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.BASELINE);
         horizontalLayout.add(new H3(getGridTitle()));
         horizontalLayout.add(assignBtn);
+        horizontalLayout.add(clearBtn);
         horizontalLayout.add(deleteBtn);
         horizontalLayout.add(search);
         add(horizontalLayout);
         add(grid);
+    }
+
+    private void startClearing(Map<String, String> row) {
+        String name = row.get("name");
+        AuthTarget target = AuthTarget.fromValue(row.get("type"));
+        // besides name and type, a row has one entry for each of its attributes
+        List<String> attributes = row.keySet().stream()
+                .filter(key -> !"name".equals(key) && !"type".equals(key))
+                .sorted()
+                .collect(Collectors.toList());
+        new ClearAttributeDialog(target, name, attributes,
+                attribute -> countAttributeRows(target, name, attribute),
+                attribute -> clearAttribute(target, name, attribute),
+                this::refreshGrid).setOpened(true);
     }
 
     protected void refreshGrid() {
@@ -105,5 +129,9 @@ public abstract class AuthGrid<T extends AuthsDto, U extends AuthDto> extends Di
     abstract AttributeAssignmentDialog<U, ? extends AttributeDto> getAssigmentDialog();
 
     abstract void deleteAssigment(String name, String type);
+
+    abstract int countAttributeRows(AuthTarget target, String name, String attribute);
+
+    abstract void clearAttribute(AuthTarget target, String name, String attribute);
 
 }

@@ -24,6 +24,9 @@ import software.netcore.radman.data.radius.repo.RadReplyRepo;
 import software.netcore.radman.ui.support.Filter;
 
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
  * @since v. 1.0.0
@@ -112,6 +115,77 @@ public class AuthService {
         } else {
             radGroupReplyRepo.deleteAllByGroupName(name);
         }
+    }
+
+    /**
+     * Number of rows that {@link #clearAuthentication} would delete.
+     */
+    public int countAuthentication(AuthTarget target, String name, String attribute) {
+        return target == AuthTarget.RADIUS_USER
+                ? userChecks(name, attribute).size() : groupChecks(name, attribute).size();
+    }
+
+    /**
+     * Number of rows that {@link #clearAuthorization} would delete.
+     */
+    public int countAuthorization(AuthTarget target, String name, String attribute) {
+        return target == AuthTarget.RADIUS_USER
+                ? userReplies(name, attribute).size() : groupReplies(name, attribute).size();
+    }
+
+    /**
+     * Deletes all rows of one attribute of a user or group. Name and attribute have to be equal, also in their case.
+     */
+    @Transactional("txRadius")
+    public void clearAuthentication(AuthTarget target, String name, String attribute) {
+        if (target == AuthTarget.RADIUS_USER) {
+            radCheckRepo.deleteAll(userChecks(name, attribute));
+        } else {
+            radGroupCheckRepo.deleteAll(groupChecks(name, attribute));
+        }
+    }
+
+    /**
+     * Like {@link #clearAuthentication}, for authorization.
+     */
+    @Transactional("txRadius")
+    public void clearAuthorization(AuthTarget target, String name, String attribute) {
+        if (target == AuthTarget.RADIUS_USER) {
+            radReplyRepo.deleteAll(userReplies(name, attribute));
+        } else {
+            radGroupReplyRepo.deleteAll(groupReplies(name, attribute));
+        }
+    }
+
+    // The database may compare without case, as MySQL does, while the grid tells "john" and "John" apart. Hence the
+    // second comparison in Java.
+
+    private List<RadCheck> userChecks(String name, String attribute) {
+        return filter(radCheckRepo.findAll(QRadCheck.radCheck.username.eq(name)
+                        .and(QRadCheck.radCheck.attribute.eq(attribute))),
+                row -> name.equals(row.getUsername()) && attribute.equals(row.getAttribute()));
+    }
+
+    private List<RadGroupCheck> groupChecks(String name, String attribute) {
+        return filter(radGroupCheckRepo.findAll(QRadGroupCheck.radGroupCheck.groupName.eq(name)
+                        .and(QRadGroupCheck.radGroupCheck.attribute.eq(attribute))),
+                row -> name.equals(row.getGroupName()) && attribute.equals(row.getAttribute()));
+    }
+
+    private List<RadReply> userReplies(String name, String attribute) {
+        return filter(radReplyRepo.findAll(QRadReply.radReply.username.eq(name)
+                        .and(QRadReply.radReply.attribute.eq(attribute))),
+                row -> name.equals(row.getUsername()) && attribute.equals(row.getAttribute()));
+    }
+
+    private List<RadGroupReply> groupReplies(String name, String attribute) {
+        return filter(radGroupReplyRepo.findAll(QRadGroupReply.radGroupReply.groupName.eq(name)
+                        .and(QRadGroupReply.radGroupReply.attribute.eq(attribute))),
+                row -> name.equals(row.getGroupName()) && attribute.equals(row.getAttribute()));
+    }
+
+    private static <T> List<T> filter(Iterable<T> rows, Predicate<T> predicate) {
+        return StreamSupport.stream(rows.spliterator(), false).filter(predicate).collect(Collectors.toList());
     }
 
     @SuppressWarnings("Duplicates")

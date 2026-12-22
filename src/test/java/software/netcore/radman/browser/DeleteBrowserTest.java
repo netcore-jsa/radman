@@ -38,7 +38,7 @@ class DeleteBrowserTest extends BrowserTest {
 
         @Override
         public String toString() {
-            return heading == null ? screen.menuLabel() : heading;
+            return (heading == null ? screen.menuLabel() : heading) + ", " + deleteButton;
         }
 
     }
@@ -58,6 +58,11 @@ class DeleteBrowserTest extends BrowserTest {
                 new Block(Screen.AUTH, "Authentication", "Delete", "Delete assigned attributes", "Confirm",
                         "Assign attribute"),
                 new Block(Screen.AUTH, "Authorization", "Delete", "Delete assigned attributes", "Confirm",
+                        "Assign attribute"),
+                // the only attribute of the row, so that clearing it takes the row away
+                new Block(Screen.AUTH, "Authentication", "Clear attribute", "Clear attribute", "Clear",
+                        "Assign attribute"),
+                new Block(Screen.AUTH, "Authorization", "Clear attribute", "Clear attribute", "Clear",
                         "Assign attribute"),
                 new Block(Screen.USER_TO_GROUP, null, "Remove user from group", "Delete User to Group mapping", "Delete",
                         "Add user to group"),

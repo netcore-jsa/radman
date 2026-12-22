@@ -8,6 +8,9 @@ import software.netcore.radman.browser.support.Dialog;
 import software.netcore.radman.browser.support.Screen;
 import software.netcore.radman.browser.support.Section;
 
+import java.util.List;
+import java.util.stream.IntStream;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -321,6 +324,141 @@ class AuthBrowserTest extends BrowserTest {
         insertRadCheck("bob", "Class", ":=", "silver");
         insertRadGroupCheck("alice", "Class", ":=", "group");
         insertRadReply("alice", "Class", ":=", "reply");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void clearsOneAttributeOfAUser(Kind kind) {
+        insertRowsToClear();
+        Section section = openBlock(kind);
+        Dialog clear = startClearing(section, "alice", "user");
+        assertThat(clear.text()).contains("user 'alice'");
+        assertThat(clear.buttons()).containsExactly("Cancel", "Clear");
+        assertThat(clear.value("Attribute")).isEmpty();
+        clear.openOptions("Attribute");
+        assertThat(clear.openOptions()).containsExactly("Class", "Secret-Word");
+        clear.pickOption("Attribute", "Class");
+
+        clear.finish("Clear");
+
+        browser.eventually(() -> assertThat(section.enabledButtons()).containsExactly("Assign attribute"));
+        browser.eventually(() -> assertThat(section.rows()).hasSize(3));
+        assertThat(attributeRows(kind.userTable)).containsExactly("alice Secret-Word := hunter2",
+                "alice Unknown := x", "bob Class := silver");
+        assertThat(attributeRows(kind.groupTable)).containsExactly("alice Class := group");
+        assertThat(attributeRows(kind.other().userTable)).hasSize(4);
+        assertThat(attributeRows(kind.other().groupTable)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void clearsTheOnlyAttributeOfAGroupWhichIsPreselected(Kind kind) {
+        insertRowsToClear();
+        Section section = openBlock(kind);
+        Dialog clear = startClearing(section, "alice", "group");
+        assertThat(clear.text()).contains("group 'alice'");
+        assertThat(clear.value("Attribute")).isEqualTo("Class");
+
+        clear.finish("Clear");
+
+        browser.eventually(() -> assertThat(section.column("type")).containsExactly("user", "user"));
+        assertThat(attributeRows(kind.groupTable)).isEmpty();
+        assertThat(attributeRows(kind.userTable)).hasSize(4);
+        assertThat(attributeRows(kind.other().groupTable)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void attributeToClearIsRequired(Kind kind) {
+        insertRowsToClear();
+        Section section = openBlock(kind);
+        Dialog clear = startClearing(section, "alice", "user");
+        assertThat(clear.errors()).isEmpty();
+
+        clear.click("Clear");
+
+        clear.expectErrors("Attribute: Attribute is required");
+        clear.choose("Attribute", "Class");
+        browser.eventually(() -> assertThat(clear.errors()).isEmpty());
+        clear.finish("Cancel");
+        assertThat(attributeRows(kind.userTable)).hasSize(4);
+    }
+
+    /**
+     * The grid shows only the last of several rows, so the dialog has to tell about them.
+     */
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void severalRowsOfAnAttributeAreAnnouncedAndAllCleared(Kind kind) {
+        insertRowsToClear();
+        insert(kind, "alice", "Secret-Word", "swordfish");
+        Section section = openBlock(kind);
+        Dialog clear = startClearing(section, "alice", "user");
+        clear.choose("Attribute", "Class");
+        assertThat(clear.text()).doesNotContain("rows");
+        clear.choose("Attribute", "Secret-Word");
+        browser.eventually(() -> assertThat(clear.text())
+                .contains("'Secret-Word' has 2 rows, and all of them will be removed."));
+        assertThat(clear.text()).doesNotContain("hunter2", "swordfish", "***");
+
+        clear.finish("Clear");
+
+        section.expectCell("type", "group", "name", "alice");
+        assertThat(attributeRows(kind.userTable)).containsExactly("alice Class := gold", "alice Unknown := x",
+                "bob Class := silver");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
+    void failureToClearKeepsTheDialogOpen(Kind kind) {
+        insertRowsToClear();
+        Section section = openBlock(kind);
+        Dialog clear = startClearing(section, "alice", "user");
+        clear.choose("Attribute", "Class");
+
+        radius.execute("ALTER TABLE " + kind.userTable + " RENAME TO gone");
+        try {
+            clear.click("Clear");
+            expectGenericError();
+        } finally {
+            radius.execute("ALTER TABLE gone RENAME TO " + kind.userTable);
+        }
+
+        assertThat(clear.isOpen()).isTrue();
+        assertThat(attributeRows(kind.userTable)).hasSize(4);
+    }
+
+    private Dialog startClearing(Section section, String name, String type) {
+        browser.eventually(() -> assertThat(section.rows()).hasSize(3));
+        assertThat(section.isEnabled("Clear attribute")).isFalse();
+        List<List<String>> rows = section.rows();
+        section.selectRow(IntStream.range(0, rows.size())
+                .filter(i -> rows.get(i).get(0).equals(name) && rows.get(i).get(1).equals(type))
+                .findFirst().orElseThrow(AssertionError::new));
+        section.click("Clear attribute");
+        return dialog("Clear attribute");
+    }
+
+    private void insert(Kind kind, String username, String attribute, String value) {
+        if (kind == Kind.AUTHENTICATION) {
+            insertRadCheck(username, attribute, ":=", value);
+        } else {
+            insertRadReply(username, attribute, ":=", value);
+        }
+    }
+
+    /**
+     * In each block the users "alice" and "bob" and the group "alice".
+     */
+    private void insertRowsToClear() {
+        for (Kind kind : Kind.values()) {
+            insert(kind, "alice", "Class", "gold");
+            insert(kind, "alice", "Secret-Word", "hunter2");
+            insert(kind, "alice", "Unknown", "x");
+            insert(kind, "bob", "Class", "silver");
+        }
+        insertRadGroupCheck("alice", "Class", ":=", "group");
+        insertRadGroupReply("alice", "Class", ":=", "group");
     }
 
     @Test

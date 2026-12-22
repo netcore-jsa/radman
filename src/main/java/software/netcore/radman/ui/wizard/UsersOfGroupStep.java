@@ -21,7 +21,8 @@ class UsersOfGroupStep extends WizardStep<NewEntityDto> {
     private final EntityCreationService creationService;
 
     /** Names of the users. */
-    private final EntryTable<String> users = new EntryTable<>("Remove user from group");
+    private final EntryTable<String> users = new EntryTable<>("Remove user from group",
+            username -> "the user '" + username + "'");
     private String groupName;
 
     UsersOfGroupStep(RadiusUserService userService, EntityCreationService creationService) {

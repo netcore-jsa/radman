@@ -367,6 +367,7 @@ class WizardPathsBrowserTest extends BrowserTest {
         section("User's groups").expectColumn("Group Name", "staff", "visitors");
         section("User's groups").select("Group Name", "visitors");
         section("User's groups").click("Remove user from group");
+        dialog("Remove from the wizard").finish("Remove");
         section("User's groups").expectColumn("Group Name", "staff");
         assertThat(section("User's groups").isEnabled("Remove user from group")).isFalse();
         step.click("Next");
@@ -404,6 +405,7 @@ class WizardPathsBrowserTest extends BrowserTest {
 
         section("Authentication").select("Attribute", "Calling-Station-Id");
         section("Authentication").click("Delete");
+        dialog("Remove from the wizard").finish("Remove");
         section("Authentication").expectColumn("Attribute", "Cleartext-Password");
         step.finish("Finish");
 
@@ -600,6 +602,7 @@ class WizardPathsBrowserTest extends BrowserTest {
         section("Users in group").expectColumn("Username", "alice", "bob");
         section("Users in group").select("Username", "alice");
         section("Users in group").click("Remove user from group");
+        dialog("Remove from the wizard").finish("Remove");
         section("Users in group").expectColumn("Username", "bob");
         assertThat(membershipRows()).containsExactly("carol visitors");
         users.finish("Finish");

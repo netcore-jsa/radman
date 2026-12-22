@@ -25,8 +25,8 @@ import java.util.function.Supplier;
 class AttributesOfUserStep extends WizardStep<NewEntityDto> {
 
     private final EntityCreationService creationService;
-    private final EntryTable<Assignment> authentications = createTable();
-    private final EntryTable<Assignment> authorizations = createTable();
+    private final EntryTable<Assignment> authentications = createTable("authentication");
+    private final EntryTable<Assignment> authorizations = createTable("authorization");
     private String username;
 
     AttributesOfUserStep(AttributeService attributeService, EntityCreationService creationService) {
@@ -46,8 +46,9 @@ class AttributesOfUserStep extends WizardStep<NewEntityDto> {
         add(section);
     }
 
-    private static EntryTable<Assignment> createTable() {
-        EntryTable<Assignment> table = new EntryTable<>("Delete");
+    private static EntryTable<Assignment> createTable(String kind) {
+        EntryTable<Assignment> table = new EntryTable<>("Delete",
+                assignment -> "the " + kind + " attribute '" + assignment.getAttribute().getName() + "'");
         table.addColumn("Attribute", assignment -> assignment.getAttribute().getName());
         table.addColumn("Operation", assignment -> assignment.getOperation().getValue());
         table.addColumn("Value", Assignment::getShownValue);

@@ -1,6 +1,7 @@
 package software.netcore.radman.browser;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.ConnectionCallback;
 import software.netcore.radman.browser.support.BrowserTest;
 import software.netcore.radman.browser.support.Dialog;
 import software.netcore.radman.browser.support.Screen;
@@ -221,7 +222,11 @@ class UserToGroupBrowserTest extends BrowserTest {
         section().clickCell(1, CHECKBOX);
         section().click("Remove user from group");
 
-        radius.execute("CREATE TABLE protection (id INT REFERENCES radusergroup (id))");
+        // MySQL wants the exact type of the column, and ignores a REFERENCES that is not a constraint of the table
+        boolean mysql = radius.execute((ConnectionCallback<String>) connection ->
+                connection.getMetaData().getDatabaseProductName()).equals("MySQL");
+        radius.execute("CREATE TABLE protection (id INT" + (mysql ? " UNSIGNED" : "")
+                + ", FOREIGN KEY (id) REFERENCES radusergroup (id))");
         try {
             radius.update("INSERT INTO protection SELECT id FROM radusergroup WHERE username = 'bob'");
             dialog("Delete User to Group mapping").finish("Delete");

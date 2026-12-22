@@ -112,6 +112,17 @@ class NasServiceTest extends IntegrationTest {
         assertThat(nasService.countNasRecords(searchText)).isEqualTo(1);
     }
 
+    /** The list masks it, and READ_ONLY users may search. */
+    @Test
+    void searchDoesNotFindNasByItsSecret() {
+        NasDto nas = nas("10.0.0.1");
+        nas.setSecret("s3cret");
+        nasService.createNas(nas);
+
+        assertThat(nasService.pageNasRecords("s3c", FIRST_PAGE)).isEmpty();
+        assertThat(nasService.countNasRecords("s3cret")).isZero();
+    }
+
     /** No condition at all remains then, which newer versions of Spring Data reject if it is passed as null. */
     @Test
     void everyNasIsListedAndCountedWithoutAnyFilter() {

@@ -129,6 +129,7 @@ public class SystemUsersView extends VerticalLayout {
 
             TextField search = new TextField(event -> {
                 filter.setSearchText(event.getValue());
+                grid.deselectAll();
                 grid.getDataProvider().refreshAll();
             });
             search.setValueChangeMode(ValueChangeMode.EAGER);

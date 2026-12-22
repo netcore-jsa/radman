@@ -107,6 +107,7 @@ public class AccountingView extends VerticalLayout {
 
         TextField search = new TextField(event -> {
             filter.setSearchText(event.getValue());
+            grid.deselectAll();
             grid.getDataProvider().refreshAll();
         });
         search.setValueChangeMode(ValueChangeMode.EAGER);
@@ -127,6 +128,7 @@ public class AccountingView extends VerticalLayout {
         onlyActiveSessions.setValue(filter.isSearchOnlyActiveSessions());
         onlyActiveSessions.addValueChangeListener(event -> {
             filter.setSearchOnlyActiveSessions(event.getValue());
+            grid.deselectAll();
             grid.getDataProvider().refreshAll();
         });
 

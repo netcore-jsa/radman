@@ -13,7 +13,7 @@ import static java.util.Arrays.asList;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * What holds on every screen after a row was deleted.
+ * What holds on every screen for the selected row: a delete and a search clear the selection.
  */
 class DeleteBrowserTest extends BrowserTest {
 
@@ -79,6 +79,22 @@ class DeleteBrowserTest extends BrowserTest {
         dialog(block.dialogTitle).finish(block.confirmButton);
 
         browser.eventually(() -> assertThat(section.rows()).hasSize(rows - 1));
+        assertThat(section.enabledButtons()).containsExactlyElementsOf(block.buttonsWithoutSelection);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("blocks")
+    void rowThatTheSearchHidesIsNoLongerSelected(Block block) {
+        insertOneRowEverywhere();
+        openAsAdmin(block.screen);
+        Section section = section(block.heading);
+        browser.eventually(() -> assertThat(section.rows()).isNotEmpty());
+        section.selectRow(0);
+        assertThat(section.enabledButtons()).contains(block.deleteButton);
+
+        section.search("nothing has this name");
+
+        browser.eventually(() -> assertThat(section.rows()).isEmpty());
         assertThat(section.enabledButtons()).containsExactlyElementsOf(block.buttonsWithoutSelection);
     }
 

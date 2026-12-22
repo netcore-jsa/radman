@@ -36,6 +36,9 @@
 
         <!--maven plugins-->
         <apt-maven-plugin.version>1.1.3</apt-maven-plugin.version>
+
+        <!--tests with this JUnit tag need Chrome; the profile "browser" runs them-->
+        <excludedGroups>browser</excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -150,6 +153,12 @@
             <artifactId>junit-jupiter-engine</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- browser tests; the version comes from Spring Boot -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-chrome-driver</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <!-- other -->
         <dependency>
@@ -216,6 +225,18 @@
     </build>
 
     <profiles>
+        <!-- Runs only the browser tests:
+             mvn test -Pbrowser -Dradman.browser.chrome=<path> -Dradman.browser.chromedriver=<path> -->
+        <profile>
+            <id>browser</id>
+            <properties>
+                <groups>browser</groups>
+                <excludedGroups/>
+                <!--Tomcat finds the web resources in the Vaadin jars only if the class path is not hidden in a manifest-->
+                <surefire.useManifestOnlyJar>false</surefire.useManifestOnlyJar>
+            </properties>
+        </profile>
+
         <profile>
             <id>production</id>
             <properties>

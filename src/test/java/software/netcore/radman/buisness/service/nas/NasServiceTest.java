@@ -112,8 +112,9 @@ class NasServiceTest extends IntegrationTest {
         assertThat(nasService.countNasRecords(searchText)).isEqualTo(1);
     }
 
+    /** No condition at all remains then, which newer versions of Spring Data reject if it is passed as null. */
     @Test
-    void emptySearchReturnsEveryNas() {
+    void everyNasIsListedAndCountedWithoutAnyFilter() {
         nasService.createNas(nas("a"));
         nasService.createNas(nas("b"));
 

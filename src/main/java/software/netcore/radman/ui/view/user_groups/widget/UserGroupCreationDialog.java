@@ -45,7 +45,8 @@ public class UserGroupCreationDialog extends Dialog {
 
     Button getConfirmBtn() {
         return new Button("Create", event -> {
-            if (userGroupsForm.isValid()) {
+            // the second of two quick clicks arrives after the dialog was closed
+            if (isOpened() && userGroupsForm.isValid()) {
                 try {
                     RadiusGroupDto dto = radiusUserService.createRadiusUsersGroup(userGroupsForm.getBean());
                     creationListener.onCreated(this, dto);

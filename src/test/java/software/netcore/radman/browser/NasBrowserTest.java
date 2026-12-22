@@ -120,7 +120,7 @@ class NasBrowserTest extends BrowserTest {
         section().click("Edit");
         Dialog edit = dialog("Edit NAS");
         assertThat(edit.value("Name")).isEqualTo("10.0.0.1");
-        assertThat(Double.parseDouble(edit.value("Port"))).isEqualTo(22);
+        assertThat(edit.value("Port")).isEqualTo("22");
         assertThat(edit.value("Secret")).isEqualTo("s3cret");
         assertThat(edit.isMasked("Secret")).isTrue();
         edit.type("Name", "10.0.0.9");
@@ -136,6 +136,28 @@ class NasBrowserTest extends BrowserTest {
         assertThat(nases()).containsExactly(
                 "10.0.0.9 | core | virtual1 | 23 | longer secret | cisco | public | cellar",
                 "10.0.0.2 | edge | virtual1 | 22 | other | cisco | public | main hall");
+    }
+
+    @Test
+    void editShowsThePortAsAWholeNumberAlsoAfterADecimalWasTyped() {
+        insertNas("10.0.0.1", "core", "s3cret");
+        openAsAdmin(Screen.NAS);
+        section().select("Nas Name", "10.0.0.1");
+
+        // the decimals are cut off when saving, and what was typed must not stay in the reused dialog
+        for (String typed : new String[]{"48.7", "48.0"}) {
+            section().click("Edit");
+            Dialog edit = dialog("Edit NAS");
+            edit.type("Port", typed);
+            edit.finish("Save");
+            section().expectColumn("Ports", "48");
+
+            section().click("Edit");
+            Dialog reopened = dialog("Edit NAS");
+            assertThat(reopened.value("Port")).isEqualTo("48");
+            reopened.finish("Cancel");
+        }
+        assertThat(nases()).containsExactly("10.0.0.1 | core | virtual1 | 48 | s3cret | cisco | public | main hall");
     }
 
     @Test

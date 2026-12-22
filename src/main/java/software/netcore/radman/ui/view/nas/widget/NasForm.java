@@ -26,7 +26,7 @@ public class NasForm extends FormLayout {
         shortName.setValueChangeMode(ValueChangeMode.EAGER);
         TextField type = new TextField("Type");
         type.setValueChangeMode(ValueChangeMode.EAGER);
-        NumberField port = new NumberField("Port");
+        PortField port = new PortField();
         port.setValueChangeMode(ValueChangeMode.EAGER);
         PasswordField secret = new PasswordField("Secret");
         secret.setValueChangeMode(ValueChangeMode.EAGER);
@@ -67,7 +67,30 @@ public class NasForm extends FormLayout {
     }
 
     public void setBean(NasDto nasDto) {
+        // Removing the old bean clears the fields. Without that a typed "48.0" would stay, as it equals the stored 48.
+        binder.removeBean();
         binder.setBean(nasDto);
+    }
+
+    /**
+     * Number field that shows its value without decimals, "48" instead of "48.0". What the user types is not changed.
+     *
+     * @since v. 1.1.0
+     */
+    private static class PortField extends NumberField {
+
+        PortField() {
+            super("Port");
+        }
+
+        @Override
+        protected void setPresentationValue(Double value) {
+            super.setPresentationValue(value);
+            if (value != null) {
+                getElement().setProperty("value", String.valueOf(value.intValue()));
+            }
+        }
+
     }
 
 }

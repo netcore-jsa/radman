@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * What the wizard can create.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Getter
 @RequiredArgsConstructor

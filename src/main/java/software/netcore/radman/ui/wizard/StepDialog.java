@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 /**
  * A dialog on top of the wizard. Unlike the similar dialogs of the screens it saves nothing.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Slf4j
 class StepDialog extends Dialog {

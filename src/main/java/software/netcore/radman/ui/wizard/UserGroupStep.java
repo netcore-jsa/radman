@@ -7,7 +7,7 @@ import software.netcore.radman.ui.component.wizard.WizardStep;
 import software.netcore.radman.ui.view.user_groups.widget.UserGroupsForm;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class UserGroupStep extends WizardStep<NewEntityDto> {
 

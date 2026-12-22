@@ -8,7 +8,7 @@ import org.springframework.data.domain.Sort;
  * be a multiple of that number: a combo box with 123 items asks for the last 23 from offset 100. Such a range has no page
  * number.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 public class OffsetPageRequest extends PageRequest {
 

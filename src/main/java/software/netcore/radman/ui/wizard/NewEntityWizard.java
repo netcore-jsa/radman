@@ -23,7 +23,7 @@ import static java.util.Collections.singletonList;
  * Creates a NAS, NAS group, user, user group or attribute, together with what usually goes with it. Reloads the page
  * after that, so that it shows the new data.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @SpringComponent
 @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)

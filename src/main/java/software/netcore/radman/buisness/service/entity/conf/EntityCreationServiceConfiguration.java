@@ -14,7 +14,7 @@ import software.netcore.radman.data.radius.repo.RadUserGroupRepo;
 import javax.validation.Validator;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Configuration
 @RequiredArgsConstructor

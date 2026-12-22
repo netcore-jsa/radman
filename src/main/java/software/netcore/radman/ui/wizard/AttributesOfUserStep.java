@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 /**
  * Attributes of the new user.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class AttributesOfUserStep extends WizardStep<NewEntityDto> {
 

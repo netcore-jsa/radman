@@ -9,7 +9,7 @@ import software.netcore.radman.buisness.service.auth.dto.RadiusOp;
 /**
  * An attribute with the value it is to get for a user or group.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Value
 class Assignment {

@@ -1,4 +1,4 @@
-= Version 1.0.3 =
+= Version 1.1.0 =
 Features:
   Added "Add" to the menu, a wizard that creates a NAS, NAS group, user, user group or attribute together with its groups, users and attribute values (#34, #37)
   Failed deletes, loads from Radius and accounting changes now show an error message

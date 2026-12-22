@@ -15,7 +15,7 @@ import software.netcore.radman.ui.view.LoginView;
  * {@link SecurityConfiguration} has to let internal Vaadin requests through, because the login page needs them. Such
  * a request can also ask for a change of the view, and Spring Security does not see which one.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class VaadinNavigationGuard implements VaadinServiceInitListener {
 

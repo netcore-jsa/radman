@@ -11,7 +11,7 @@ import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.view.attributes.widget.AttributeForm;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class AttributeStep extends WizardStep<NewEntityDto> {
 

@@ -7,7 +7,7 @@ import lombok.Getter;
  * One page of a {@link Wizard}. It collects data and saves nothing.
  *
  * @param <T> what the wizard creates
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 public abstract class WizardStep<T> extends VerticalLayout {
 

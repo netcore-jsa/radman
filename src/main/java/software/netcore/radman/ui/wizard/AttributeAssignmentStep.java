@@ -15,7 +15,7 @@ import software.netcore.radman.ui.component.wizard.WizardStep;
 /**
  * Assigns the new attribute to one user or group, unless all fields are left empty.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class AttributeAssignmentStep<T> extends WizardStep<NewEntityDto> {
 

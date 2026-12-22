@@ -7,7 +7,7 @@ import software.netcore.radman.buisness.exception.DuplicityException;
 /**
  * Checks that show their result as an error of one field.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 final class FieldChecks {
 

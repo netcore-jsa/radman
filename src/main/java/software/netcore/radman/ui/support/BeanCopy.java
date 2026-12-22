@@ -6,7 +6,7 @@ import org.springframework.beans.BeanUtils;
  * Keeps the item that is selected in a grid apart from the one that is being edited. A binder writes each valid input to
  * its bean at once, so an edit dialog works on a copy, and the selected item changes only after the copy was saved.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 public final class BeanCopy {
 

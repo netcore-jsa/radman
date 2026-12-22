@@ -14,7 +14,7 @@ import software.netcore.radman.buisness.service.nas.dto.NasGroupDto;
 import software.netcore.radman.ui.component.wizard.WizardStep;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class NasToGroupStep extends WizardStep<NewEntityDto> {
 

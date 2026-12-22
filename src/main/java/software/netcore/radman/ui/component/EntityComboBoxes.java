@@ -24,7 +24,7 @@ import java.util.function.ToLongFunction;
 /**
  * Combo boxes that offer everything RadMan knows of one kind. They load the entries in parts, and filter by name.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 public final class EntityComboBoxes {
 

@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  * wizard is open, and handed over in one piece at the end.
  *
  * @param <T> what the wizard creates
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Slf4j
 public class Wizard<T> extends Dialog {

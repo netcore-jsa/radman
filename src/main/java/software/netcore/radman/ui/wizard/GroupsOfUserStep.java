@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * Groups of the new user, existing ones and new ones.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class GroupsOfUserStep extends WizardStep<NewEntityDto> {
 

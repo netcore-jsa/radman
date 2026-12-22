@@ -16,7 +16,7 @@ import java.util.function.Function;
  * A table of what was entered in a step, empty at first. The buttons are above it; the last one removes the selected
  * row, after a confirmation.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class EntryTable<T> extends Div {
 

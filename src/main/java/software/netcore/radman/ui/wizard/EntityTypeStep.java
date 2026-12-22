@@ -9,7 +9,7 @@ import software.netcore.radman.ui.component.wizard.WizardStep;
 import java.util.function.Consumer;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class EntityTypeStep extends WizardStep<NewEntityDto> {
 

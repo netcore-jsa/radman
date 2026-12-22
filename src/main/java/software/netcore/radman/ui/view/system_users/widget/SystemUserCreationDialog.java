@@ -16,7 +16,7 @@ import software.netcore.radman.ui.notification.ErrorNotification;
 
 /**
  * @author daniel
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Slf4j
 public class SystemUserCreationDialog  extends Dialog {

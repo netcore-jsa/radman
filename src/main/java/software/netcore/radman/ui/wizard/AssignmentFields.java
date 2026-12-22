@@ -13,7 +13,7 @@ import software.netcore.radman.buisness.service.auth.dto.RadiusOp;
  * The fields to assign an attribute, side by side: a combo box, operation and value. The combo box chooses what the
  * step does not know yet, either the attribute or whom to assign it to.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class AssignmentFields extends HorizontalLayout {
 

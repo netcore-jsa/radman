@@ -5,7 +5,7 @@ import com.vaadin.flow.component.html.Div;
 /**
  * An error that does not belong to a single field.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 public class ErrorMessage extends Div {
 

@@ -37,7 +37,7 @@ import static java.util.Arrays.asList;
 /**
  * Saves what was entered in the "Add" wizard.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @RequiredArgsConstructor
 public class EntityCreationService {

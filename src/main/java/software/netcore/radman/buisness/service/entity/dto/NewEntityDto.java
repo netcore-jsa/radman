@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * Everything the "Add" wizard creates in one go. Whatever is not wanted stays {@code null} or empty.
  *
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 @Getter
 @Setter

@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * @since v. 1.0.3
+ * @since v. 1.1.0
  */
 class NasGroupStep extends WizardStep<NewEntityDto> {
 

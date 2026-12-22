@@ -4,18 +4,24 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AttributeFilter;
 import software.netcore.radman.buisness.service.attribute.dto.AuthenticationAttributeDto;
 import software.netcore.radman.buisness.service.attribute.dto.AuthorizationAttributeDto;
 import software.netcore.radman.buisness.service.dto.LoadingResult;
+import software.netcore.radman.data.internal.repo.RadCheckAttributeRepo;
+import software.netcore.radman.data.internal.repo.RadReplyAttributeRepo;
 import software.netcore.radman.support.IntegrationTest;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -31,6 +37,16 @@ class AttributeServiceTest extends IntegrationTest {
     @Autowired
     private AttributeService service;
 
+    @Autowired
+    private RadCheckAttributeRepo checkAttributeRepo;
+
+    @Autowired
+    private RadReplyAttributeRepo replyAttributeRepo;
+
+    @Autowired
+    @Qualifier("txRadman")
+    private PlatformTransactionManager transactionManager;
+
     @Test
     void authenticationAttributeIsCreatedAndUpdated() {
         AuthenticationAttributeDto created = service.createAuthenticationAttribute(
@@ -43,7 +59,7 @@ class AttributeServiceTest extends IntegrationTest {
         created.setDescription("second");
         created.setSensitiveData(false);
         service.updateAuthenticationAttribute(created);
-        assertThat(rows("radcheck_attribute")).containsExactly("Secret second FALSE");
+        assertThat(rows("radcheck_attribute")).containsExactly("Secret second TRUE");
     }
 
     @Test
@@ -58,7 +74,65 @@ class AttributeServiceTest extends IntegrationTest {
         created.setDescription("second");
         created.setSensitiveData(false);
         service.updateAuthorizationAttribute(created);
-        assertThat(rows("radreply_attribute")).containsExactly("Text second FALSE");
+        assertThat(rows("radreply_attribute")).containsExactly("Text second TRUE");
+    }
+
+    @Test
+    void authenticationAttributeCanBeMadeSensitiveButNotReadableAgain() {
+        AuthenticationAttributeDto attribute = service.createAuthenticationAttribute(authentication("Name", "first", false));
+
+        attribute.setSensitiveData(true);
+        assertThat(service.updateAuthenticationAttribute(attribute).isSensitiveData()).isTrue();
+        assertThat(rows("radcheck_attribute")).containsExactly("Name first TRUE");
+
+        attribute.setSensitiveData(false);
+        attribute.setDescription("second");
+        assertThat(service.updateAuthenticationAttribute(attribute).isSensitiveData()).isTrue();
+        assertThat(rows("radcheck_attribute")).containsExactly("Name second TRUE");
+    }
+
+    /** Another administrator makes the attribute sensitive while the update is under way. */
+    @Test
+    void authenticationAttributeStaysSensitiveIfItBecomesSoDuringAnUpdate() {
+        AuthenticationAttributeDto attribute = service.createAuthenticationAttribute(authentication("Name", "first", false));
+        attribute.setDescription("second");
+
+        new TransactionTemplate(transactionManager).execute(status -> {
+            checkAttributeRepo.findById(attribute.getId());
+            CompletableFuture.runAsync(() -> radman.update("UPDATE radcheck_attribute SET sensitive_data = TRUE")).join();
+            return service.updateAuthenticationAttribute(attribute);
+        });
+
+        assertThat(rows("radcheck_attribute")).containsExactly("Name second TRUE");
+    }
+
+    @Test
+    void authorizationAttributeCanBeMadeSensitiveButNotReadableAgain() {
+        AuthorizationAttributeDto attribute = service.createAuthorizationAttribute(authorization("Name", "first", false));
+
+        attribute.setSensitiveData(true);
+        assertThat(service.updateAuthorizationAttribute(attribute).isSensitiveData()).isTrue();
+        assertThat(rows("radreply_attribute")).containsExactly("Name first TRUE");
+
+        attribute.setSensitiveData(false);
+        attribute.setDescription("second");
+        assertThat(service.updateAuthorizationAttribute(attribute).isSensitiveData()).isTrue();
+        assertThat(rows("radreply_attribute")).containsExactly("Name second TRUE");
+    }
+
+    /** Another administrator makes the attribute sensitive while the update is under way. */
+    @Test
+    void authorizationAttributeStaysSensitiveIfItBecomesSoDuringAnUpdate() {
+        AuthorizationAttributeDto attribute = service.createAuthorizationAttribute(authorization("Name", "first", false));
+        attribute.setDescription("second");
+
+        new TransactionTemplate(transactionManager).execute(status -> {
+            replyAttributeRepo.findById(attribute.getId());
+            CompletableFuture.runAsync(() -> radman.update("UPDATE radreply_attribute SET sensitive_data = TRUE")).join();
+            return service.updateAuthorizationAttribute(attribute);
+        });
+
+        assertThat(rows("radreply_attribute")).containsExactly("Name second TRUE");
     }
 
     @Test

@@ -40,6 +40,7 @@ import software.netcore.radman.ui.notification.ErrorNotification;
 import software.netcore.radman.ui.notification.LoadingResultNotification;
 import software.netcore.radman.ui.support.BeanCopy;
 import software.netcore.radman.ui.view.attributes.widget.AttributeForm;
+import software.netcore.radman.ui.view.attributes.widget.SensitiveDataWarning;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -419,6 +420,9 @@ public class AttributesView extends VerticalLayout {
         final AttributeService attributeService;
         final Binder<T> binder;
         private T original;
+        private final Checkbox sensitive = new Checkbox("Sensitive");
+        private final SensitiveDataWarning sensitiveDataWarning = new SensitiveDataWarning("Making an attribute");
+        private final Div sensitiveDataWarningSlot = new Div();
 
         AttributeEditDialog(AttributeService attributeService, UpdateListener<T> updateListener) {
             this.attributeService = attributeService;
@@ -431,6 +435,8 @@ public class AttributesView extends VerticalLayout {
 
             binder = new Binder<>(getClazz());
             binder.forField(description).bind(AttributeDto::getDescription, AttributeDto::setDescription);
+            binder.forField(sensitive).bind(AttributeDto::isSensitiveData, AttributeDto::setSensitiveData);
+            sensitive.addValueChangeListener(event -> showSensitiveDataWarning());
 
             Button cancelBtn = new Button("Cancel", event -> setOpened(false));
             Button saveBtn = new Button("Save", event -> {
@@ -457,6 +463,8 @@ public class AttributesView extends VerticalLayout {
             controlsLayout.add(saveBtn);
 
             formLayout.add(description);
+            formLayout.add(sensitive);
+            formLayout.add(sensitiveDataWarningSlot);
             formLayout.add(new Hr());
             formLayout.add(controlsLayout);
             formLayout.setMaxWidth("500px");
@@ -473,6 +481,16 @@ public class AttributesView extends VerticalLayout {
             setOpened(true);
             original = attributeDto;
             binder.setBean(BeanCopy.of(attributeDto));
+            // A sensitive attribute can not be made readable again
+            sensitive.setEnabled(!attributeDto.isSensitiveData());
+            showSensitiveDataWarning();
+        }
+
+        private void showSensitiveDataWarning() {
+            sensitiveDataWarningSlot.removeAll();
+            if (sensitive.isEnabled() && sensitive.getValue()) {
+                sensitiveDataWarningSlot.add(sensitiveDataWarning);
+            }
         }
 
     }

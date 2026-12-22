@@ -24,13 +24,70 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ThemeBrowserTest extends BrowserTest {
 
     /** Page background of the dark and of the light theme. */
-    private static final String DARK = "rgb(35, 51, 72)";
+    private static final String DARK = "rgb(33, 40, 48)";
+    /** Background of dialogs and drop-downs in the dark theme. */
+    private static final String DARK_RAISED = "rgb(42, 49, 60)";
     private static final String LIGHT = "rgb(255, 255, 255)";
 
     private static final String SELECTOR = "const menu = document.querySelector('menu-layout').shadowRoot; "
             + "const themes = [...menu.querySelectorAll('.theme-selector button')]; ";
     private static final String THEME_BUTTON = SELECTOR
             + "return themes.find(b => b.getAttribute('aria-label') === arguments[0])";
+
+    /**
+     * Returns the pairs of text and surface that miss WCAG AA, on the element found by the selector in arguments[0]. A
+     * surface is its layers from the bottom up. The colors come from the computed style of a probe element, so
+     * translucent layers are laid over each other as the browser does.
+     */
+    private static final String WEAK_PAIRS = "const probe = document.querySelector(arguments[0])"
+            + "  .appendChild(document.createElement('div'));"
+            + "const rgba = color => {"
+            + "  if (color.startsWith('--')) {"
+            + "    if (!getComputedStyle(probe).getPropertyValue(color)) { throw new Error(color + ' is not set'); }"
+            + "    color = 'var(' + color + ')';"
+            + "  }"
+            + "  probe.style.color = color;"
+            + "  const n = getComputedStyle(probe).color.match(/[\\d.]+/g).map(Number);"
+            + "  return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };"
+            + "const faded = (color, alpha) => 'rgba(' + rgba(color).slice(0, 3).join() + ',' + alpha + ')';"
+            + "const over = (top, bottom) => [0, 1, 2].map(i => top[i] * top[3] + bottom[i] * (1 - top[3]));"
+            + "const luminance = c => [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => { const v = c[i] / 255;"
+            + "  return sum + weight * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);"
+            + "const weak = [];"
+            + "const check = (text, ...layers) => {"
+            + "  const surface = layers.reduce((below, color) => over(rgba(color), below), [0, 0, 0]);"
+            + "  const l = [luminance(over(rgba(text), surface)), luminance(surface)].sort((a, b) => b - a);"
+            + "  const ratio = (l[0] + 0.05) / (l[1] + 0.05);"
+            + "  if (!(ratio >= 4.5)) { weak.push(text + ' on ' + layers.join(' + ') + ': ' + ratio.toFixed(2)); }"
+            + "};"
+            + "const lumo = name => '--lumo-' + name;"
+            + "const textColor = name => lumo(name + '-text-color');"
+            + "const base = lumo('base-color');"
+            + "const onButton = [base, lumo('contrast-5pct')];"
+            + "const onField = [base, lumo('contrast-10pct')];"
+            + "const onSelected = [base, lumo('primary-color-10pct')];"
+            + "['header', 'body', 'secondary', 'tertiary', 'primary', 'error', 'success']"
+            + "  .forEach(t => check(textColor(t), base));"
+            + "['header', 'body', 'secondary', 'primary'].forEach(t => check(textColor(t), ...onSelected));"
+            + "['body', 'primary', 'error', 'success'].forEach(t => check(textColor(t), ...onButton));"
+            // While the mouse is on a button, Lumo lays the color of its text over it
+            + "['primary', 'error', 'success'].forEach(t => {"
+            + "  check(textColor(t), ...onButton, faded(textColor(t), 0.05));"
+            + "  check(lumo(t + '-contrast-color'), lumo(t + '-color'));"
+            + "  check(lumo(t + '-contrast-color'), lumo(t + '-color'), faded(lumo(t + '-contrast-color'), 0.1));"
+            + "});"
+            + "check(textColor('body'), ...onField);"
+            + "check(textColor('body'), base, lumo('error-color-10pct'));"
+            + "check(faded(textColor('body'), getComputedStyle(probe)"
+            + "  .getPropertyValue('--radman-placeholder-opacity')), ...onField);"
+            + "check('#fff', '--radman-login-error-background');"
+            + "check('#fff', '--radman-menu-background');"
+            + "check('--radman-menu-text', '--radman-menu-background');"
+            + "check('--radman-menu-secondary-text', '--radman-menu-background');"
+            + "check('--radman-menu-text', '--radman-menu-highlight');"
+            + "check('--radman-menu-background', '--radman-menu-accent');"
+            + "probe.remove();"
+            + "return weak;";
 
     private final List<Object> scripts = new ArrayList<>();
 
@@ -200,13 +257,50 @@ class ThemeBrowserTest extends BrowserTest {
         section().click("Create");
         Dialog create = dialog("New system user");
         assertThat(background("return document.querySelector('vaadin-dialog-overlay').shadowRoot"
-                + ".querySelector('[part=overlay]')")).isEqualTo(DARK);
+                + ".querySelector('[part=overlay]')")).isEqualTo(DARK_RAISED);
 
         browser.click("return field(dialog('New system user'), 'Role').shadowRoot"
                 + ".querySelector('vaadin-text-field').shadowRoot.querySelector('[part=toggle-button], [part=input-field]')");
         browser.eventually(() -> assertThat(background("const o = deepAll(document, 'vaadin-combo-box-overlay')"
-                + ".find(e => e.opened); return o && o.shadowRoot.querySelector('[part=overlay]')")).isEqualTo(DARK));
+                + ".find(e => e.opened); return o && o.shadowRoot.querySelector('[part=overlay]')")).isEqualTo(DARK_RAISED));
         assertThat(create.isOpen()).isTrue();
+    }
+
+    /** The list of a select must stand out from the dialog, as that of a combo box does. */
+    @Test
+    void listOfASelectIsRaised() {
+        openAsAdmin(Screen.NAS);
+        choose("Dark");
+
+        assertThat(browser.<String>js("const overlay = document.body.appendChild("
+                + "document.createElement('vaadin-select-overlay'));"
+                + "const color = getComputedStyle(overlay).getPropertyValue('--lumo-base-color').trim();"
+                + "overlay.remove(); return color")).isEqualTo("#2a313c");
+    }
+
+    @Test
+    void textIsReadableOnEverySurfaceOfTheDarkTheme() {
+        openAsAdmin(Screen.SYSTEM_USERS);
+        choose("Dark");
+        expectTheme(DARK);
+        assertThat(browser.<List<String>>js(WEAK_PAIRS, "body")).as("on the page").isEmpty();
+
+        section().click("Create");
+        dialog("New system user");
+
+        assertThat(browser.<List<String>>js(WEAK_PAIRS, "vaadin-dialog-overlay")).as("in a dialog").isEmpty();
+    }
+
+    @Test
+    void lightThemeSetsNoneOfTheDarkProperties() {
+        openAsAdmin(Screen.NAS);
+        expectTheme(LIGHT);
+
+        assertThat(browser.<List<String>>js("const style = getComputedStyle(document.documentElement);"
+                + "return ['--radman-placeholder-opacity', '--radman-raised-color', '--radman-login-error-background',"
+                + " '--radman-menu-background', '--radman-menu-highlight', '--radman-menu-text',"
+                + " '--radman-menu-secondary-text', '--radman-menu-separator', '--radman-menu-accent']"
+                + ".filter(p => style.getPropertyValue(p))")).isEmpty();
     }
 
     /** Lumo draws a placeholder at half opacity, which is below 4.5 : 1 on a dark field. */

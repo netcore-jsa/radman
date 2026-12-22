@@ -24,6 +24,7 @@ class NavigationBrowserTest extends BrowserTest {
 
     /** Background of the current menu entry and of the one under the mouse. */
     private static final String HIGHLIGHTED = "rgb(51, 62, 72)";
+    private static final String DARK_HIGHLIGHTED = "rgb(42, 49, 60)";
     private static final String TRANSPARENT = "rgba(0, 0, 0, 0)";
     /** The theme that is in use is filled with the accent color. */
     private static final String CHOSEN_THEME = "System theme";
@@ -158,7 +159,8 @@ class NavigationBrowserTest extends BrowserTest {
         String background = "return getComputedStyle(deepAll(document, '.logout')[0]).backgroundColor";
 
         browser.hover(logout);
-        browser.eventually(() -> assertThat(browser.<String>js(background)).isEqualTo(HIGHLIGHTED));
+        String highlighted = "light".equals(theme) ? HIGHLIGHTED : DARK_HIGHLIGHTED;
+        browser.eventually(() -> assertThat(browser.<String>js(background)).isEqualTo(highlighted));
         browser.hover("return document.querySelector('h4')");
         browser.eventually(() -> assertThat(browser.<String>js(background)).isEqualTo(TRANSPARENT));
         browser.js("localStorage.clear()");

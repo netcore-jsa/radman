@@ -127,9 +127,15 @@ public class UserGroupsView extends VerticalLayout {
         });
         deleteBtn.setEnabled(false);
         Button loadUserGroups = new Button("Load from Radius", event -> {
-            LoadingResult result = service.loadRadiusGroupsFromRadiusDB();
-            LoadingResultNotification.show("Groups load result", result);
-            grid.getDataProvider().refreshAll();
+            try {
+                LoadingResult result = service.loadRadiusGroupsFromRadiusDB();
+                LoadingResultNotification.show("Groups load result", result);
+                grid.getDataProvider().refreshAll();
+            } catch (Exception e) {
+                log.warn("Failed to load user groups. Reason = '{}'", e.getMessage());
+                ErrorNotification.show("Error",
+                        "Ooops, something went wrong, try again please");
+            }
         });
         loadUserGroups.setEnabled(role == RoleDto.ADMIN);
 

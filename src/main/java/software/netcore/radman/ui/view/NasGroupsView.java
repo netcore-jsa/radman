@@ -253,7 +253,13 @@ public class NasGroupsView extends VerticalLayout {
                             confirmationDialog.setDescription("Do not forget to edit the NAS in the NAS table.");
                             confirmationDialog.setConfirmListener(() -> {
                                 confirmationDialog.setOpened(false);
-                                saveNasGroup(dto);
+                                try {
+                                    saveNasGroup(dto);
+                                } catch (Exception e) {
+                                    log.warn("Failed to update NAS group. Reason = '{}'", e.getMessage());
+                                    ErrorNotification.show("Error",
+                                            "Ooops, something went wrong, try again please");
+                                }
                             });
                             confirmationDialog.setOpened(true);
                         } else {

@@ -135,8 +135,14 @@ public class AttributesView extends VerticalLayout {
             });
             deleteBtn.setEnabled(false);
             Button loadAttributes = new Button("Load from Radius", event -> {
-                loadAttributesFromRadius();
-                grid.getDataProvider().refreshAll();
+                try {
+                    loadAttributesFromRadius();
+                    grid.getDataProvider().refreshAll();
+                } catch (Exception e) {
+                    log.warn("Failed to load attributes. Reason = '{}'", e.getMessage());
+                    ErrorNotification.show("Error",
+                            "Ooops, something went wrong, try again please");
+                }
             });
             loadAttributes.setEnabled(role == RoleDto.ADMIN);
 

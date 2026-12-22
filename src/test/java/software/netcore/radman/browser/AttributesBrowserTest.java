@@ -135,6 +135,24 @@ class AttributesBrowserTest extends BrowserTest {
 
     @ParameterizedTest
     @EnumSource(Kind.class)
+    void tooLongDescriptionIsNotReportedAsATakenName(Kind kind) {
+        Section section = openBlock(kind);
+        section.click("Create");
+        Dialog create = dialog("New " + kind.name + " attribute");
+        create.type("Name", "Class");
+        create.type("Description", repeat('d', 256));
+
+        create.click("Create");
+
+        create.expectErrors("Description: Description length can be maximally 255 characters");
+        assertThat(attributes(kind)).isEmpty();
+        create.type("Description", repeat('d', 255));
+        create.finish("Create");
+        assertThat(attributes(kind)).containsExactly("Class | " + repeat('d', 255) + " | false");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Kind.class)
     void editChangesOnlyTheDescription(Kind kind) {
         insertAttribute(kind, "Class", "some class", true);
         insertAttribute(kind, "Port-Limit", "ports", false);

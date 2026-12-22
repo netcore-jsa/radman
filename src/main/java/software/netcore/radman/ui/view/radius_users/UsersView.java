@@ -132,9 +132,15 @@ public class UsersView extends VerticalLayout {
         });
         deleteBtn.setEnabled(false);
         Button loadUsers = new Button("Load from Radius", event -> {
-            LoadingResult result = userService.loadRadiusUsersFromRadiusDB();
-            LoadingResultNotification.show("Users load result", result);
-            grid.getDataProvider().refreshAll();
+            try {
+                LoadingResult result = userService.loadRadiusUsersFromRadiusDB();
+                LoadingResultNotification.show("Users load result", result);
+                grid.getDataProvider().refreshAll();
+            } catch (Exception e) {
+                log.warn("Failed to load users. Reason = '{}'", e.getMessage());
+                ErrorNotification.show("Error",
+                        "Ooops, something went wrong, try again please");
+            }
         });
         loadUsers.setEnabled(role == RoleDto.ADMIN);
 

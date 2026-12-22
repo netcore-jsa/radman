@@ -75,7 +75,6 @@ public class UserToGroupView extends VerticalLayout {
 
         ConfirmationDialog deleteDialog = new ConfirmationDialog();
         deleteDialog.setTitle("Delete User to Group mapping");
-        deleteDialog.setDescription("Are you sure?");
         deleteDialog.setConfirmButtonCaption("Delete");
         deleteDialog.setConfirmListener(() -> {
             Optional<RadiusUserToGroupDto> optional = grid.getSelectionModel().getFirstSelectedItem();
@@ -90,7 +89,12 @@ public class UserToGroupView extends VerticalLayout {
             }
             deleteDialog.setOpened(false);
         });
-        Button removeUserFromGroup = new Button("Remove user from group", event -> deleteDialog.setOpened(true));
+        Button removeUserFromGroup = new Button("Remove user from group", event ->
+                grid.getSelectionModel().getFirstSelectedItem().ifPresent(mapping -> {
+                    deleteDialog.setDescription("Are you sure you want to remove '" + mapping.getUsername() +
+                            "' from the group '" + mapping.getGroupName() + "'?");
+                    deleteDialog.setOpened(true);
+                }));
         removeUserFromGroup.setEnabled(false);
 
         grid.asSingleSelect().addValueChangeListener(event ->

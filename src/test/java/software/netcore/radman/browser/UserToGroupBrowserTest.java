@@ -84,6 +84,8 @@ class UserToGroupBrowserTest extends BrowserTest {
         section().select("Group Name", "guests");
 
         section().click("Remove user from group");
+        assertThat(dialog("Delete User to Group mapping").text())
+                .contains("Are you sure you want to remove 'bob' from the group 'guests'?");
         dialog("Delete User to Group mapping").finish("Cancel");
         assertThat(membershipRows()).hasSize(3);
         section().click("Remove user from group");

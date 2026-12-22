@@ -33,6 +33,7 @@ Fixes:
 
 Other changes:
   Updated to Spring Boot 2.1.18 and Vaadin 13.0.13
+  Evened out the spacing in the top bar, and made the version less prominent
 
 Tickets closed by this release:
   #34, #37, #51, #56

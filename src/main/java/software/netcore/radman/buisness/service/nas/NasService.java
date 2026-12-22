@@ -123,7 +123,6 @@ public class NasService {
             booleanBuilder.or(QNas.nas.shortName.contains(searchText));
             booleanBuilder.or(QNas.nas.description.contains(searchText));
             booleanBuilder.or(QNas.nas.ports.like(searchText));
-            booleanBuilder.or(QNas.nas.secret.contains(searchText));
             booleanBuilder.or(QNas.nas.server.contains(searchText));
             booleanBuilder.or(QNas.nas.type.contains(searchText));
         }

@@ -10,17 +10,15 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.data.binder.BeanValidationBinder;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.BinderValidationStatus;
-import com.vaadin.flow.data.provider.CallbackDataProvider;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Sort;
 import software.netcore.radman.buisness.exception.DuplicityException;
 import software.netcore.radman.buisness.service.user.radius.RadiusUserService;
 import software.netcore.radman.buisness.service.user.radius.dto.*;
 import software.netcore.radman.ui.UpdateListener;
+import software.netcore.radman.ui.component.EntityComboBoxes;
 import software.netcore.radman.ui.converter.RadiusGroupDtoToNameConverter;
 import software.netcore.radman.ui.converter.RadiusUserDtoToNameConverter;
 import software.netcore.radman.ui.notification.ErrorNotification;
-import software.netcore.radman.ui.support.OffsetPageRequest;
 
 @Slf4j
 public class AddUserToGroupDialog extends Dialog {
@@ -31,26 +29,9 @@ public class AddUserToGroupDialog extends Dialog {
     public AddUserToGroupDialog(RadiusUserService userService, UpdateListener<RadiusUserToGroupDto> updateListener) {
         add(new H3("Add user to group"));
 
-        username = new ComboBox<>("Username");
-        username.setItemLabelGenerator(RadiusUserDto::getUsername);
+        username = EntityComboBoxes.users(userService);
         username.setAutofocus(true);
-        ComboBox<RadiusGroupDto> groupName = new ComboBox<>("Group name");
-        groupName.setItemLabelGenerator(RadiusGroupDto::getName);
-
-        username.setDataProvider(new CallbackDataProvider<>(query ->
-                userService.pageRadiusUsers(new RadiusUserFilter(query.getFilter().orElse(null),
-                        true, false), new OffsetPageRequest(query.getOffset(),
-                        query.getLimit(), new Sort(Sort.Direction.ASC, "id")))
-                        .stream(),
-                query -> (int) userService.countRadiusUsers(new RadiusUserFilter(query.getFilter()
-                        .orElse(null), true, false))));
-        groupName.setDataProvider(new CallbackDataProvider<>(query ->
-                userService.pageRadiusUsersGroup(new RadiusGroupFilter(query.getFilter().orElse(null),
-                        true, false), new OffsetPageRequest(query.getOffset(),
-                        query.getLimit(), new Sort(Sort.Direction.ASC, "id")))
-                        .stream(),
-                query -> (int) userService.countRadiusUsersGroup(new RadiusGroupFilter(query.getFilter()
-                        .orElse(null), true, false))));
+        ComboBox<RadiusGroupDto> groupName = EntityComboBoxes.groups(userService);
         groupName.addValueChangeListener(event -> username.setInvalid(false));
 
         binder = new BeanValidationBinder<>(RadiusUserToGroupDto.class);

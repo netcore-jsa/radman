@@ -24,16 +24,18 @@ What RadMan offers is an easy way to manage a FreeRadius DB in a web interface.
 
 RadMan aims to be simple to use, super fast to deploy and easy to maintain.
 
+RadMan has a light and a dark theme. By default, it follows the theme of your operating system, and you can change this with the `Theme` selector in the menu.
+
 # Screenshots
 Please check: https://github.com/netcore-jsa/radman/tree/master/screenshots
 
 # How does RadMan work
 RadMan works by inserting / updating / removing records from the FreeRadius database tables.  
-RadMan also requires a database itself, for storing it's own data.
+RadMan also requires a database itself, for storing its own data.
 
 RadMan therefore initiates 2 DB connections:
 - to the Radius database
-- to it's own database
+- to its own database
 
 ### Radius DB
 For the Radius DB, RadMan manipulates all required tables to manage a Radius database:  
@@ -47,11 +49,15 @@ If you want RadMan to simply manage everything you already have in your Radius d
 After this, you can check the `Auth (AA)` menu in the `Radius` section, and you should see full Attribute mappings for your users and groups (as mentioned, these come from `radcheck`, `radgroupcheck`, `radreply` and `radgroupreply` tables).
 
 To manage Users and Groups, you will want to tell RadMan which Users and Groups it should manage.  
-As previously, to simply manage everything you already have in your Radius deploy, click `Load from Radius` in the `Users` and `Groups` menus.
+As previously, to simply manage everything you already have in your Radius deploy, click `Load from Radius` in the `Users` and `User groups` menus.
 
 You will now be able to fully manage Radius users and groups in RadMan.  
-This enables full attribute assignments for Autorization (`radcheck` and `radgroupcheck` table) and Authorization (`radreply` and `radgroupreply` table) under the `Auth (AA)` menu.  
+This enables full attribute assignments for Authentication (`radcheck` and `radgroupcheck` tables) and Authorization (`radreply` and `radgroupreply` tables) under the `Auth (AA)` menu.  
 You can now also manage group memberships for users in the `User/Group` menu.
+
+### Adding new objects
+The quickest way to add something new is the `Add` button on the left of the menu.  
+It opens a wizard, which creates a new NAS, NAS group, user, user group or attribute step by step. The wizard can also set up group memberships and attribute values, so you don't have to go through multiple menus.
 
 ### RadMan DB
 By using the various menus from the `Radius` category, you can manage the Radius DB.  
@@ -69,14 +75,18 @@ It allows you to delete entities globally from the Radius DB.
 For example, when deleting a `User` in `Users` menu in RadMan, you have the option `Remove from Radius`. This would remove this user from all appropriate tables in the Radius DB - `radcheck`, `radreply` and `radusergroup`.  
 No more having to crawl through tables manually, or forgetting to clean something up!
 
-As another example, when deleting an `Attribute` in the `Attributes` menu in RadMan, and checking `Remove from Radius`, that attribute will automatically be removed from all records in the `radcheck`, `radgroupcheck`, `radreply` and `radgroupreply` tables. This makes it super-easy and super-fast to remove no-longer used attributes withouth crawling through all the tables yourself.
+As another example, when deleting an `Attribute` in the `Attributes` menu in RadMan, and checking `Remove from Radius`, that attribute will automatically be removed from all records in the `radcheck`, `radgroupcheck`, `radreply` and `radgroupreply` tables. This makes it super-easy and super-fast to remove no-longer used attributes without having to crawl through all the tables yourself.
 
 Please note that User / Group deletions will **not** delete records from the Accounting (`radacct`) table.
 
 # How to deploy RadMan
 Before you deploy RadMan, you will need a Java Runtime Environment.  
-You can install `openjdk-8-jre` or `openjdk-11-jre` - whichever is available for your Linux distribution.  
+RadMan works on Java 8, 11, 17, 21 and 25 (Java 17 and newer require RadMan 1.1.0 or newer).  
+You can install `openjdk-8-jre`, `openjdk-11-jre`, `openjdk-17-jre`, `openjdk-21-jre` or `openjdk-25-jre` - whichever is available for your Linux distribution.  
 Use `apt-get install ...` or `yum install ...` or whatever is appropriate for your environment.
+
+Please keep Java up to date, as updates regularly fix security issues.  
+If you use Java 17, 21 or 25, make sure you have at least version `17.0.21.1`, `21.0.13.1` or `25.0.5.1`. Older versions are affected by the Java4Shell vulnerability (CVE-2026-114938).
 
 Before you proceed further, please make sure that `java -version` works, and returns the expected Java version.
 
@@ -117,7 +127,7 @@ tail -f /var/log/radman
 You should now see RadMan running at `http://your-server-ip:8089`.  
 You may need to adjust `iptables` or other firewalls to allow connections to `8089` on your server.
 
-When connecting to RadMan for the first time, there will be no users in it's user database.  
+When connecting to RadMan for the first time, there will be no users in its user database.  
 Check the log file for one-time login credentials so you can perform the first login (`tail -f /var/log/radman`).  
 After the first login, generate your RadMan users in the `System users` menu.
 
@@ -137,16 +147,18 @@ Please make sure to read the Changelog, as some releases might have more specifi
 
 # RadMan config file
 The RadMan config file (`radman.properties`) should be fairly straight-forward to understand.
-We ship and example file in the `config-files` directory, which you can adjust for actual RadMan deployments.
+We ship an example file in the `config-files` directory, which you can adjust for actual RadMan deployments.
 
 From the example file, you will want to adjust 4 values enclosed in `[...]` (square-brackets) for both the `radius database` and the `internal database` sections.
 
 The `radius database` section should point to a fully configured Radius database.  
 The `internal database` section should point to a database that RadMan itself will use.  
-(this should be empty - RadMan will initialize it automatically on it's first run)
+(this should be empty - RadMan will initialize it automatically on its first run)
 
 RadMan also allows user auth into RadMan itself using LDAP.  
 You should configure the appropriate settings in the `ldap` section if you wish to use this.
+
+Having an LDAP account is not enough to log into RadMan. Each LDAP user also has to be created in the `System users` menu, with the same username and `LDAP` as the `Authentication provider`. This is also where you choose if the user is an `ADMIN` or `READ_ONLY`.
 
 # Common startup issues
 Most RadMan startup issues will occur because of FreeRadius database incompatibilities.  

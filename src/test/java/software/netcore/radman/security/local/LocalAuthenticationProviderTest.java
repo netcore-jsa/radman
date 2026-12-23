@@ -1,6 +1,9 @@
 package software.netcore.radman.security.local;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -13,9 +16,15 @@ import software.netcore.radman.data.internal.entity.SystemUser;
 import software.netcore.radman.data.internal.repo.SystemUserRepo;
 import software.netcore.radman.security.AuthenticationRefusedException;
 
+import java.util.Arrays;
+import java.util.Collections;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class LocalAuthenticationProviderTest {
@@ -50,6 +59,22 @@ class LocalAuthenticationProviderTest {
 
         assertThatThrownBy(() -> logIn("admin", "passw0rd")).isInstanceOf(AuthenticationException.class)
                 .hasMessage("Incorrect username or password");
+    }
+
+    /** Otherwise the owner of an LDAP account with the same name would get in with the role of the local user. */
+    @Test
+    void passwordOfLocalUserIsNotTriedOnTheNextProvider() {
+        storeUser("admin", AuthProvider.LOCAL, "Passw0rd", Role.ADMIN);
+        AuthenticationProvider ldap = mock(AuthenticationProvider.class);
+        when(ldap.supports(any())).thenReturn(true);
+        when(ldap.authenticate(any())).thenReturn(
+                new UsernamePasswordAuthenticationToken("admin", "ldapPassw0rd", Collections.emptyList()));
+        AuthenticationManager chain = new ProviderManager(Arrays.asList(provider, ldap));
+
+        assertThatThrownBy(() -> chain.authenticate(new UsernamePasswordAuthenticationToken("admin", "ldapPassw0rd")))
+                .isInstanceOf(AuthenticationException.class)
+                .hasMessage("Incorrect username or password");
+        verify(ldap, never()).authenticate(any());
     }
 
     @Test

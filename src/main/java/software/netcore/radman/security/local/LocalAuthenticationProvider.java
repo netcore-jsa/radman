@@ -43,6 +43,9 @@ public class LocalAuthenticationProvider implements AuthenticationProvider {
                 return new UsernamePasswordAuthenticationToken(username, systemUser.getPassword(),
                         RoleAuthority.asCollection(new RoleAuthority(systemUser.getRole())));
             }
+            // stops here, as an LDAP account with the same name may belong to somebody else
+            log.debug("Authentication failed. Wrong password for local user '{}'", authentication.getPrincipal());
+            throw new AuthenticationRefusedException(Constants.AUTHENTICATION_FAILURE_MESSAGE);
         }
         log.debug("Authentication failed. User '{}' not found", authentication.getPrincipal());
         throw new UsernameNotFoundException(Constants.AUTHENTICATION_FAILURE_MESSAGE);

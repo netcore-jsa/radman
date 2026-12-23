@@ -202,6 +202,12 @@
                     <excludes>
                         <exclude>*.properties</exclude>
                     </excludes>
+                    <archive>
+                        <manifestEntries>
+                            <!--Spring LDAP needs this internal package, which Java 17 and later do not share by default-->
+                            <Add-Exports>java.naming/com.sun.jndi.ldap</Add-Exports>
+                        </manifestEntries>
+                    </archive>
                 </configuration>
             </plugin>
 

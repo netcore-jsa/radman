@@ -1,45 +1,59 @@
 = Version 1.1.0 =
 Features:
-  Added "Add" to the menu, a wizard that creates a NAS, NAS group, user, user group or attribute together with its groups, users and attribute values (#34, #37)
-  Added a dark theme, and a theme selector (dark, light, system) to the menu
-  Added "Clear attribute" to the Auth (AA) view, which removes one attribute from a user or group
-  Added selecting several rows on the User/Group view, also by a click on the row, and removing them from their groups at once
-  Added making an existing attribute sensitive in its edit dialog, which can not be undone
-  Password managers and browsers no longer offer to fill in fields outside of the login form
-  Failed deletes of system users, loads from Radius, accounting changes and confirmed NAS changes now show an error message
+  Added a dark theme and a theme selector (dark, light, system) to the menu (by default, RadMan follows the theme of your operating system)
+  Added an Object Creation Wizard to the menu ("Add" button on absolute left), which creates a new NAS, NAS group, user, user group or attribute step by step (#34, #37)
+  The "Add" wizard can also set up group memberships and attribute values, without having to go through multiple views (#37)
+  Added support for Java 17, 21 and 25 (please use an up-to-date Java build, see "How to deploy RadMan" in the README)
+  Added "Clear attribute" to the Auth (AA) view, which removes a single attribute from a user or group
+  Multiple users can now be selected on the User/Group view, and removed from their groups at once
+  Removing a user from a group now asks for confirmation with the name of the user and the group
+  Existing attributes can now be changed to "Sensitive" when editing them (this can not be reversed)
+  Browsers and password managers are now asked to fill in only the login screen, and no other fields in RadMan
+  Improved the look of the navigation bar (even spacing, highlighting of buttons, less prominent RadMan version)
 
 Fixes:
-  Fixed views being accessible without login (security fix)
-  Fixed read-only users being able to set the accounting stop time (security fix)
-  Fixed the one-time admin credentials staying valid after a local admin was created (security fix)
-  Fixed local system users being able to log in with the password of an LDAP account of the same name (security fix)
-  Fixed the search on the NAS view finding secrets, which let read-only users guess them (security fix)
-  Fixed a cancelled edit changing the selected row, and a following delete with "Remove from Radius" using the changed name
-  Fixed "Remove from Radius" deleting the records of another user or group, if somebody else renamed the shown one in the meantime
-  Fixed a saved edit bringing back a record that somebody else deleted in the meantime. The save is now refused
-  Fixed actions on a selected row that is hidden by the search. The search now clears the selection
-  Fixed two quick clicks on "Create" creating a NAS or NAS group twice
-  Fixed a too long description of an attribute being reported as an existing name
-  Fixed partial deletes when removing a user, group or attribute from RadMan and Radius fails
-  Fixed losing the old value of an attribute when assigning a new one fails
+  Fixed cancelled edits still changing the selected row, which could cause a delete to remove a different user or group from Radius
+  Fixed "Remove from Radius" removing a different user or group, if somebody else renamed the selected one in the meantime
+  Fixed deleted records coming back when somebody else was editing them (saving such an edit now shows an error)
+  Fixed users, user groups and attributes being only partially deleted if an error happened during the delete
+  Fixed the old attribute value being lost if assigning a new value failed
+  Fixed rows staying selected when hidden by the search, which made it possible to edit or delete them by mistake
+  Fixed rows staying selected after they were deleted
+  Fixed double-click on "Create" creating a NAS or NAS group twice
+  Fixed double-click on "Create" showing an error, even though the user or user group was created
+  Fixed "Load from Radius" skipping names with "_" or "%" if a similar name already existed (like "john_doe" and "john-doe")
+  Fixed the User/Group view confusing similar names with "_" or "%"
   Fixed missing entries and "Internal error" in dropdowns with more than 50 entries (#56)
-  Fixed "_" and "%" in names matching other names when checking for existing ones
-  Fixed search on the User groups view
-  Fixed session time on the Accounting view, which was 1000 times too small
-  Fixed realm always being empty on the Accounting view
-  Fixed last login time never being updated for LDAP users (#51)
-  Fixed Edit and Delete staying enabled after the selected row was deleted
-  Fixed "New system user" dialog opening with a previously entered password
-  Fixed the edit dialog of a NAS showing the port with decimals
+  Fixed search on the User groups view not doing anything
+  Fixed the User groups view having the heading "Users"
+  Fixed wrong session time on the Accounting view (a 1 hour session was shown as 3.6 seconds)
+  Fixed "Realm" on the Accounting view always being empty
+  Fixed last login time of LDAP users always being shown as "never" (#51)
+  Fixed "New system user" window opening with a previously entered password
+  Fixed port being shown with decimals when editing a NAS ("48.0" instead of "48")
+  Fixed misleading error message when the description of an attribute is too long (maximum is 255 characters)
+  Fixed no error being shown when deleting a system user, "Load from Radius" or setting the accounting stop time failed
+  Fixed no error being shown when a confirmed change of a NAS or NAS group failed
+  Updated Vaadin (web interface framework) from 13.0.8 to 13.0.13, which fixes bugs in input fields and page navigation
+  Fixed building RadMan with current Maven versions (internal code-fix)
+  Added automated tests, which help us find issues before a release (internal code-fix)
 
-Other changes:
-  Updated to Spring Boot 2.1.18 and Vaadin 13.0.13
-  Evened out the spacing in the top bar, and made the version less prominent
+Security fixes:
+  Fixed the Accounting view could be accessed without login, exposing accounting records and the ability to change their stop time
+  Fixed read-only users being able to change the accounting stop time
+  Fixed read-only users being able to guess NAS secrets using the search on the NAS view (secrets are no longer searched)
+  Fixed one-time admin credentials from the log still working after a local admin was created
+  Fixed local system users being able to log in with the password of an LDAP account with the same name (see migration warnings)
+  Fixed mistyped passwords of local system users being sent to the LDAP server
+  Updated Spring Boot (application framework) from 2.1.5 to 2.1.18, which fixes multiple vulnerabilities in libraries used by RadMan
 
-Migration warning:
-  System users with the authentication provider "LOCAL" can no longer log in with an LDAP password, only with their local one.
-  Before updating, delete those who use their LDAP password and create them again with the provider "LDAP".
-  If nobody can log in as an admin after the update, change the provider in the RadMan database:
+Migration warnings:
+  System users with the "LOCAL" authentication provider can no longer log in with an LDAP password, of the same username.
+  Previously a "LOCAL" user would be tested against LDAP if the local password did not match. If you actually used this to
+  auth a single user to RadMan with 2 different passwords (one local and one from LDAP), you should now create 2 separate
+  users with unique usernames, one with "LOCAL" and one with "LDAP" login. If you used this, and no admin can log in after
+  the update, make sure the admins use the "LOCAL" password, not the "LDAP" password, or switch the affected admin to "LDAP"
+  by running this in the RadMan database:
     UPDATE system_user SET auth_provider = 'LDAP' WHERE username = '[username-here]';
 
 Tickets closed by this release:

@@ -81,8 +81,12 @@ Please note that User / Group deletions will **not** delete records from the Acc
 
 # How to deploy RadMan
 Before you deploy RadMan, you will need a Java Runtime Environment.  
-You can install `openjdk-8-jre` or `openjdk-11-jre` - whichever is available for your Linux distribution.  
+RadMan works on Java 8, 11, 17, 21 and 25 (Java 17 and newer require RadMan 1.1.0 or newer).  
+You can install `openjdk-8-jre`, `openjdk-11-jre`, `openjdk-17-jre`, `openjdk-21-jre` or `openjdk-25-jre` - whichever is available for your Linux distribution.  
 Use `apt-get install ...` or `yum install ...` or whatever is appropriate for your environment.
+
+Please keep Java up to date, as updates regularly fix security issues.  
+If you use Java 17, 21 or 25, make sure you have at least version `17.0.21.1`, `21.0.13.1` or `25.0.5.1`. Older versions are affected by the Java4Shell vulnerability (CVE-2026-114938).
 
 Before you proceed further, please make sure that `java -version` works, and returns the expected Java version.
 

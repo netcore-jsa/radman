@@ -158,7 +158,7 @@ public class UserGroupsView extends VerticalLayout {
         add(new H4("Data from RadMan DB"));
         HorizontalLayout horizontalLayout = new HorizontalLayout();
         horizontalLayout.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.BASELINE);
-        horizontalLayout.add(new H3("Users"));
+        horizontalLayout.add(new H3("User groups"));
         horizontalLayout.add(createBtn);
         horizontalLayout.add(editBtn);
         horizontalLayout.add(deleteBtn);

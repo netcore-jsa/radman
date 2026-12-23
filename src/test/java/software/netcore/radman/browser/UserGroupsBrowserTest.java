@@ -16,6 +16,13 @@ class UserGroupsBrowserTest extends BrowserTest {
     }
 
     @Test
+    void headingNamesTheScreen() {
+        openAsAdmin(Screen.USER_GROUPS);
+
+        assertThat(browser.<List<String>>js("return deepAll(document, 'h3').map(text)")).containsExactly("User groups");
+    }
+
+    @Test
     void createsGroups() {
         openAsAdmin(Screen.USER_GROUPS);
 

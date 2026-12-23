@@ -12,6 +12,7 @@ Fixes:
   Fixed views being accessible without login (security fix)
   Fixed read-only users being able to set the accounting stop time (security fix)
   Fixed the one-time admin credentials staying valid after a local admin was created (security fix)
+  Fixed local system users being able to log in with the password of an LDAP account of the same name (security fix)
   Fixed the search on the NAS view finding secrets, which let read-only users guess them (security fix)
   Fixed a cancelled edit changing the selected row, and a following delete with "Remove from Radius" using the changed name
   Fixed "Remove from Radius" deleting the records of another user or group, if somebody else renamed the shown one in the meantime
@@ -34,6 +35,12 @@ Fixes:
 Other changes:
   Updated to Spring Boot 2.1.18 and Vaadin 13.0.13
   Evened out the spacing in the top bar, and made the version less prominent
+
+Migration warning:
+  System users with the authentication provider "LOCAL" can no longer log in with an LDAP password, only with their local one.
+  Before updating, delete those who use their LDAP password and create them again with the provider "LDAP".
+  If nobody can log in as an admin after the update, change the provider in the RadMan database:
+    UPDATE system_user SET auth_provider = 'LDAP' WHERE username = '[username-here]';
 
 Tickets closed by this release:
   #34, #37, #51, #56
